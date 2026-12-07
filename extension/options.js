@@ -62,6 +62,8 @@ async function openForm() {
   $('gate').classList.add('hidden');
   $('form').classList.remove('hidden');
   $('childName').value = s.childName || '';
+  $('consent').checked = !!s.consentAt;
+  $('consentDate').textContent = s.consentAt ? `You agreed on ${new Date(s.consentAt).toLocaleString()}.` : 'StudySentry stays switched off until you agree and save.';
   $('tgToken').value = s.tgToken || '';
   $('tgChatId').value = s.tgChatId || '';
   $('warnSeconds').value = String(s.warnSeconds || 45);
@@ -102,6 +104,7 @@ $('gatePin').addEventListener('keydown', e => { if (e.key === 'Enter') $('gateBt
 
 $('saveBtn').onclick = async () => {
   const p1 = $('newPin').value, p2 = $('newPin2').value;
+  if (!$('consent').checked) { setMsg('saveMsg', 'Please read the data notice at the top and tick the box to agree before saving.'); $('consentCard').scrollIntoView({ behavior: 'smooth' }); return; }
   if (firstRun && p1.length < 4) { setMsg('saveMsg', 'Please create a PIN with at least 4 digits.'); return; }
   if (p1 && p1 !== p2) { setMsg('saveMsg', 'The two PINs do not match.'); return; }
   if (p1 && p1.length < 4) { setMsg('saveMsg', 'PIN must be at least 4 characters.'); return; }
@@ -123,7 +126,7 @@ $('saveBtn').onclick = async () => {
     blockedPatterns: $('blockedPatterns').value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean),
     allowlist: $('allowlist').value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean)
   };
-  const r = await send({ type: 'saveSettings', pin, newPin: p1 || '', settings });
+  const r = await send({ type: 'saveSettings', pin, newPin: p1 || '', settings, consent: $('consent').checked });
   if (!r.ok) { setMsg('saveMsg', r.error || 'Could not save'); return; }
   if (p1) { pin = p1; firstRun = false; $('pinHint').textContent = '(leave empty to keep)'; }
   $('newPin').value = $('newPin2').value = '';

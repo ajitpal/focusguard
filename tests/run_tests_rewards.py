@@ -31,7 +31,7 @@ with sync_playwright() as pw:
     b = Browser(pw, EXT, PROFILE)
     time.sleep(1.5)
     bg = b.bg
-    bg("""() => handleMessage({type:'saveSettings', pin:'', newPin:'2468',
+    bg("""() => handleMessage({type:'saveSettings', pin:'', newPin:'2468', consent:true,
          settings:{childName:'Aarav', tgToken:'TEST', tgChatId:'555', warnSeconds:6, notifyNewLinks:false,
                    rewards:['15 min free time — enjoy!'], moneyPer100: 10, currency: '₹'}}, {})""")
 

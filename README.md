@@ -1,4 +1,8 @@
-# FocusGuard — study focus for your son's PC
+# StudySentry (FocusGuard) — study focus for your child's PC
+
+> **Store name: StudySentry.** "FocusGuard" was the working name; the repository keeps it. Ready-to-upload store package, screenshots, listing text and privacy policy are in [`store/`](store/LISTING.md) and [`PRIVACY.md`](PRIVACY.md).
+
+> **After updating from an older copy:** open **Parent settings**, read the new data notice, tick "I agree" and **Save**. StudySentry stays switched off until a parent agrees.
 
 FocusGuard is a browser extension for Chrome, Edge and Brave. Here is what your son sees:
 

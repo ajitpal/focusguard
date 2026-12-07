@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>FocusGuard — Parent settings</title>
+  <title>StudySentry — Parent settings</title>
   <link rel="stylesheet" href="pages.css">
 </head>
 <body>
@@ -17,8 +17,23 @@
   </div>
 
   <div id="form" class="hidden">
+    <div class="card" id="consentCard" style="border:2px solid #f59e0b">
+      <h2>Before you start — what StudySentry does with data 🔍</h2>
+      <p class="sub" style="margin-bottom:8px">StudySentry is a parental study tool. While a study session is running it reads the <b>addresses (URLs) of the pages
+        your child opens, the titles of YouTube videos, and Google/YouTube search terms</b>, so it can warn about distractions and keep a session report.</p>
+      <ul style="margin:0 0 8px 18px;padding:0;color:#334155;font-size:14px;line-height:1.5">
+        <li>This information is stored <b>only in this browser</b>.</li>
+        <li>If you connect Telegram, links he opens, video titles, searches, session summaries and his reasons are <b>sent to your own Telegram bot chat</b> (over HTTPS). Nothing is sent anywhere else — StudySentry has no servers and no analytics.</li>
+        <li>Your child sees a notice on the goal page that you receive these alerts.</li>
+        <li>You can stop it at any time by removing the extension, which deletes its stored data.</li>
+      </ul>
+      <label class="check"><input type="checkbox" id="consent"> I am this child's parent or guardian, I have read the above, and I agree to StudySentry collecting and sending this information as described.</label>
+      <p class="hint" id="consentDate"></p>
+      <p class="hint">Privacy policy: <a href="https://github.com/ajitpal/focusguard/blob/main/PRIVACY.md" target="_blank">github.com/ajitpal/focusguard/blob/main/PRIVACY.md</a></p>
+    </div>
+
     <div class="card">
-      <h1>FocusGuard setup</h1>
+      <h1>StudySentry setup</h1>
       <p class="sub" id="firstRunText">Settings are protected by your PIN, so your child can't change them.</p>
 
       <label for="childName">Child's name</label>

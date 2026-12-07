@@ -54,7 +54,16 @@ start_tg()
 with sync_playwright() as pw:
     b = Browser(pw, EXT, PROFILE)
     time.sleep(1.5)
-    b.bg("""() => handleMessage({type:'saveSettings', pin:'', newPin:'2468',
+    # C1 — before the parent agrees to the data notice, StudySentry does nothing
+    try:
+        _p = b.ctx.new_page(); _p.goto('https://poki.com/'); time.sleep(2.5)
+        _tabs = b.bg("() => chrome.tabs.query({}).then(t => t.map(x => x.pendingUrl || x.url))")
+        record('C1', 'Before a parent agrees to the data notice, nothing is blocked, redirected or sent',
+               not any('session.html' in u or 'blocked.html' in u for u in _tabs) and not TG.sent and _p.locator('text=Back to studying').count() == 0)
+        _p.close()
+    except Exception as e:
+        record('C1', 'no consent', False, str(e))
+    b.bg("""() => handleMessage({type:'saveSettings', pin:'', newPin:'2468', consent:true,
              settings:{childName:'Aarav', tgToken:'TEST', tgChatId:'555', warnSeconds:6}}, {})""")
     for pg in b.ctx.pages:
         if 'options.html' in pg.url: pg.close()

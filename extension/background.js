@@ -1,4 +1,4 @@
-// FocusGuard background service worker
+// StudySentry background service worker
 if (typeof importScripts === 'function') importScripts('bg-progress.js');
 // Keeps the study session, decides what is on-topic, sends Telegram alerts with
 // Allow / Block buttons, and applies the parent's decision.
@@ -628,6 +628,8 @@ function handleUrl(tabId, url) {
 
 async function handleUrlInner(tabId, url) {
   const [settings, session, unlockUntil] = await Promise.all([getSettings(), getSession(), getUnlockUntil()]);
+  // Nothing happens until a parent has read the data notice and agreed (Parent settings).
+  if (!settings.consentAt) return { action: 'allow', noConsent: true };
   if (session && session.active && session.endsAt <= Date.now()) {
     await finishSession(false);
     chrome.tabs.update(tabId, { url: extUrl('session.html', { mode: 'end' }) });
@@ -715,7 +717,7 @@ async function handleMessage(msg, sender) {
         });
         return { ...verdict, warnSeconds: settings.warnSeconds, goal: session.goal, minutesLeft: minutesLeft(session) };
       }
-      if (verdict.action === 'allow' && !verdict.unlocked && settings.notifyNewLinks) noticeNewLink(msg.url);
+      if (verdict.action === 'allow' && !verdict.unlocked && !verdict.noConsent && settings.notifyNewLinks) noticeNewLink(msg.url);
       return verdict;
     }
 
@@ -997,6 +999,7 @@ async function handleMessage(msg, sender) {
     }
 
     case 'getStatus': {
+      if (!settings.consentAt) return { session: null, unlockUntil: 0, noConsent: true, childName: settings.childName, points: 0, pinSet: !!settings.pinHash };
       const store = await chrome.storage.local.get(['session', 'unlockUntil', 'unlockKind', 'tgStatus']);
       const prog = await getProgress();
       return {
@@ -1040,6 +1043,8 @@ async function handleMessage(msg, sender) {
       if (msg.newPin) patch.pinHash = await sha256(msg.newPin);
       if (patch.allowlist) patch.allowlist = patch.allowlist.map(normHost).filter(Boolean);
       if (patch.blockedPatterns) patch.blockedPatterns = patch.blockedPatterns.map(p => p.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '')).filter(Boolean);
+      if (msg.consent === true && !settings.consentAt) patch.consentAt = Date.now();
+      if (msg.consent === false) patch.consentAt = 0;
       if (patch.rewards) patch.rewards = patch.rewards.map(r => r.trim()).filter(Boolean);
       if (patch.blockedSearchWords) patch.blockedSearchWords = patch.blockedSearchWords.map(w => w.trim().toLowerCase()).filter(Boolean);
       await saveSettings(patch);
@@ -1048,7 +1053,7 @@ async function handleMessage(msg, sender) {
 
     case 'testTelegram': {
       if (!(await pinOk(settings, msg.pin))) return { ok: false, error: 'Wrong PIN' };
-      return sendTelegram(`👋 FocusGuard is connected. You'll get study alerts for ${settings.childName} here, with Allow / Block buttons when he drifts.`);
+      return sendTelegram(`👋 StudySentry is connected. You'll get study alerts for ${settings.childName} here, with Allow / Block buttons when he drifts.`);
     }
 
     case 'findChatId': {
@@ -1079,6 +1084,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 });
 
 chrome.runtime.onStartup.addListener(async () => {
+  if (!(await getSettings()).consentAt) return;
   const session = await getSession();
   if (session && session.active && session.endsAt <= Date.now()) await finishSession(false);
   const s = await getSession();
@@ -1094,6 +1100,7 @@ chrome.runtime.onStartup.addListener(async () => {
 // New browser window: ask for the goal first if no session is running.
 chrome.windows.onCreated.addListener(async (win) => {
   if (win.type && win.type !== 'normal') return;
+  if (!(await getSettings()).consentAt) return;
   const [session, unlockUntil] = await Promise.all([getSession(), getUnlockUntil()]);
   if ((session && session.active && session.endsAt > Date.now()) || unlockUntil > Date.now()) return;
   const tabs = await chrome.tabs.query({});

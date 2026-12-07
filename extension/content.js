@@ -1,4 +1,4 @@
-// FocusGuard content script: asks the background whether this page is on-topic,
+// StudySentry content script: asks the background whether this page is on-topic,
 // shows the warning overlay with a countdown, and the "is this video for your goal?" check.
 (() => {
   if (window.top !== window) return;

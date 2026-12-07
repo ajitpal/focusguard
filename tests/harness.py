@@ -117,7 +117,7 @@ class Browser:
     def _route(self, route):
         req = route.request
         if req.resource_type in ('document', 'xhr', 'fetch', 'other'):
-            route.fulfill(status=200, content_type='text/html', body=fake_page(req.url))
+            route.fulfill(status=200, content_type='text/html; charset=utf-8', body=fake_page(req.url))
         else:
             route.fulfill(status=204, body='')
 

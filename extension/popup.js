@@ -4,6 +4,13 @@ const send = msg => new Promise(r => chrome.runtime.sendMessage(msg, x => { void
 (async () => {
   const st = await send({ type: 'getStatus' });
   const s = st.session;
+  if (st.noConsent) {
+    $('idle').classList.remove('hidden');
+    $('idleText').textContent = 'StudySentry is not switched on yet. A parent needs to open Parent settings, read the data notice and agree.';
+    $('startBtn').classList.add('hidden');
+    $('settingsBtn').onclick = () => { chrome.runtime.openOptionsPage(); window.close(); };
+    return;
+  }
   const running = s && s.active && s.endsAt > Date.now();
   const chips = $('chips');
   const chip = (t, c) => { const e = document.createElement('span'); e.className = 'chip ' + (c || ''); e.textContent = t; chips.append(e); };

@@ -1,4 +1,4 @@
-// FocusGuard — points, rewards, streaks, badges and the exam planner.
+// StudySentry — points, rewards, streaks, badges and the exam planner.
 // Loaded into the background service worker by background.js (importScripts).
 
 const DEFAULT_REWARDS = [
