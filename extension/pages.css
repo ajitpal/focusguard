@@ -1,0 +1,60 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: linear-gradient(135deg, #eef2ff, #f0fdf4); color: #0f172a; min-height: 100vh; }
+.wrap { max-width: 620px; margin: 0 auto; padding: 40px 20px; }
+.card { background: #fff; border-radius: 18px; padding: 28px 30px; box-shadow: 0 10px 40px rgba(15, 23, 42, .08); margin-bottom: 18px; }
+h1 { font-size: 26px; margin: 0 0 6px; }
+h2 { font-size: 18px; margin: 0 0 12px; }
+p.sub { color: #475569; margin: 0 0 20px; }
+label { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 6px; }
+.hint { font-weight: 400; color: #64748b; font-size: 12px; }
+input, select, textarea { width: 100%; font: inherit; font-size: 15px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; background: #fff; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: #3b82f6; }
+textarea { min-height: 80px; resize: vertical; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row > * { flex: 1; min-width: 140px; }
+button { font: inherit; font-size: 15px; border: 0; border-radius: 10px; padding: 11px 18px; cursor: pointer; }
+.primary { background: #2563eb; color: #fff; font-weight: 600; }
+.primary:hover { background: #1d4ed8; }
+.ghost { background: #f1f5f9; color: #334155; }
+.ghost:hover { background: #e2e8f0; }
+.danger { background: #fee2e2; color: #991b1b; }
+.actions { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+.msg { margin-top: 12px; font-size: 14px; min-height: 18px; }
+.msg.err { color: #b91c1c; }
+.msg.ok { color: #15803d; }
+.goalbox { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 600; margin: 12px 0; }
+.choices { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.choices button { flex: 1; min-width: 130px; background: #f8fafc; border: 2px solid #e2e8f0; }
+.choices button.sel { border-color: #2563eb; background: #eff6ff; }
+details summary { cursor: pointer; color: #475569; font-size: 14px; }
+.hidden { display: none !important; }
+.check { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+.check input { width: auto; }
+code { background: #f1f5f9; padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+.chip { background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 600; }
+.chip.green { background: #dcfce7; color: #166534; }
+.chip.orange { background: #ffedd5; color: #9a3412; }
+.toplinks { display: flex; gap: 14px; margin-top: 10px; font-size: 14px; }
+.toplinks a { color: #2563eb; text-decoration: none; font-weight: 600; }
+.planrow { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+.planrow .t { flex: 1; font-size: 14px; }
+.planrow .k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; border-radius: 6px; padding: 2px 6px; margin-right: 6px; }
+.k.review { background: #fae8ff; color: #86198f; }
+.k.learn { background: #e0f2fe; color: #075985; }
+.k.final { background: #fee2e2; color: #991b1b; }
+.planrow button { padding: 7px 12px; font-size: 13px; }
+.tip { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 14px; }
+.suggest { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 14px; margin-top: 16px; }
+.suggest p { margin: 0 0 10px; color: #14532d; font-size: 14px; }
+.wheel { text-align: center; margin: 18px 0 6px; }
+.wheel .box { display: inline-block; min-width: 80%; background: linear-gradient(135deg, #fef3c7, #fde68a); border: 2px solid #f59e0b; color: #78350f;
+  border-radius: 16px; padding: 18px; font-size: 19px; font-weight: 700; transition: transform .1s; }
+.wheel .box.spin { transform: scale(.97); }
+.big { font-size: 34px; font-weight: 800; color: #2563eb; }
+.bar { height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.bar > div { height: 100%; background: linear-gradient(90deg, #60a5fa, #2563eb); }
+.badge { display: inline-block; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 6px 10px; margin: 4px; font-size: 14px; }
+table.hist { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.hist td, table.hist th { text-align: left; padding: 7px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+table.hist th { color: #64748b; font-weight: 600; }

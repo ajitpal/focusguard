@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Blocked during study time</title>
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="card" style="text-align:center">
+    <div style="font-size:52px" id="icon">⛔</div>
+    <h1 id="title">This page is blocked during study time</h1>
+    <p class="sub" id="sub">Your parent has been told. Let's get back to your goal:</p>
+    <div id="goal" class="goalbox"></div>
+    <p id="left" class="sub"></p>
+
+    <div id="askBox" class="hidden" style="text-align:left">
+      <label for="reason">Need it for study? Ask your parent for approval:</label>
+      <textarea id="reason" maxlength="200" placeholder="Why do you need this for your goal?"></textarea>
+      <div class="actions"><button id="askBtn" class="primary">Ask for approval</button></div>
+    </div>
+
+    <p id="status" class="sub" style="color:#0f766e"></p>
+    <div class="actions" style="justify-content:center">
+      <button id="google" class="ghost">Search for my study topic</button>
+      <button id="close" class="ghost">Close this tab</button>
+    </div>
+  </div>
+</div>
+<script src="blocked.js"></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="pages.css">
+  <style>
+    body { min-height: 0; width: 320px; background: #fff; }
+    .wrap { padding: 16px; }
+    h2 { margin-bottom: 6px; }
+    .big { font-size: 30px; font-weight: 700; color: #2563eb; }
+    .goalbox { font-size: 14px; }
+    .actions { margin-top: 12px; }
+    .actions button { flex: 1; font-size: 13px; padding: 9px 10px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h2>FocusGuard</h2>
+  <div class="chips" id="chips" style="margin:0 0 10px"></div>
+  <div id="running" class="hidden">
+    <div class="goalbox" id="goal"></div>
+    <div><span class="big" id="left">0</span> min left</div>
+    <div class="sub" id="stats" style="font-size:13px;color:#475569;margin-top:4px"></div>
+    <div class="actions"><button id="endBtn" class="danger">End early</button></div>
+  </div>
+  <div id="idle" class="hidden">
+    <p class="sub" id="idleText">No study session running.</p>
+    <div class="actions"><button id="startBtn" class="primary">Start a session</button></div>
+  </div>
+  <p id="tgWarn" class="hidden" style="font-size:12px;color:#b91c1c;margin:10px 0 0"></p>
+  <div class="actions">
+    <button id="progressBtn" class="ghost">🏆 My progress</button>
+    <button id="planBtn" class="ghost">📅 Plan exam</button>
+  </div>
+  <div class="actions" style="margin-top:6px"><button id="settingsBtn" class="ghost">Parent settings</button></div>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>

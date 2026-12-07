@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FocusGuard — Parent settings</title>
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div id="gate" class="card hidden">
+    <h1>Parent settings 🔒</h1>
+    <p class="sub">Enter your parent PIN.</p>
+    <input id="gatePin" type="password" inputmode="numeric" autocomplete="off">
+    <div class="actions"><button id="gateBtn" class="primary">Open settings</button></div>
+    <div id="gateMsg" class="msg err"></div>
+  </div>
+
+  <div id="form" class="hidden">
+    <div class="card">
+      <h1>FocusGuard setup</h1>
+      <p class="sub" id="firstRunText">Settings are protected by your PIN, so your child can't change them.</p>
+
+      <label for="childName">Child's name</label>
+      <input id="childName" maxlength="40">
+
+      <div class="row">
+        <div><label for="newPin">New parent PIN <span class="hint" id="pinHint">(leave empty to keep)</span></label><input id="newPin" type="password" inputmode="numeric" autocomplete="new-password"></div>
+        <div><label for="newPin2">Repeat PIN</label><input id="newPin2" type="password" inputmode="numeric" autocomplete="new-password"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Telegram alerts 📲</h2>
+      <p class="sub" style="margin-bottom:0">1) In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, follow the steps and copy the token.
+        2) Open your new bot and press <b>Start</b> (send it any message).
+        3) Paste the token here and press <b>Find my chat</b>.</p>
+      <label for="tgToken">Bot token</label>
+      <input id="tgToken" autocomplete="off" placeholder="123456789:AA...">
+      <div class="actions"><button id="findBtn" class="ghost">Find my chat</button></div>
+      <label for="tgChatId">Chat ID</label>
+      <select id="chatPick" class="hidden"></select>
+      <input id="tgChatId" autocomplete="off">
+      <div class="actions"><button id="testBtn" class="ghost">Send test message</button></div>
+      <div id="tgMsg" class="msg"></div>
+      <div id="tgStatus" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Rules</h2>
+      <div class="row">
+        <div><label for="warnSeconds">Warning countdown before block</label>
+          <select id="warnSeconds"><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option></select></div>
+        <div><label for="shortsMode">Shorts, Playables &amp; other distractions</label>
+          <select id="shortsMode"><option value="warn">Warn, then block</option><option value="block">Block immediately</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="notifyNewLinks"> Message me about every new site, YouTube video and search he opens (each with a ⛔ Block button)</label>
+      <label for="videoApproval">YouTube videos</label>
+      <select id="videoApproval">
+        <option value="notify">Videos play — I get a message and can block them</option>
+        <option value="approve">Every new video waits for my approval before it plays</option>
+      </select>
+
+      <label for="maxSelfAllows">How many times per session can his own reason ("I need this for study") open a page?</label>
+      <select id="maxSelfAllows"><option value="0">Never — you always decide</option><option value="1">1 time</option><option value="2">2 times</option><option value="3">3 times</option><option value="5">5 times</option></select>
+      <p class="hint">After that, his reason is sent to you and the page stays closed until you tap Allow.</p>
+      <label class="check"><input type="checkbox" id="relevanceCheck"> Ask "is this video for your goal?" when a YouTube title doesn't match the goal</label>
+      <p class="hint" style="margin-top:10px">You get a Telegram message with <b>Allow / Block</b> buttons the moment a warning appears.</p>
+
+      <label for="blockedPatterns">Distractions — caught even on allowed sites <span class="hint">(one per line: a site like <code>music.youtube.com</code> or a site + path like <code>youtube.com/playables</code>)</span></label>
+      <textarea id="blockedPatterns" style="min-height:150px"></textarea>
+
+      <label for="blockedSearchWords">Distracting search words <span class="hint">(Google or YouTube searches containing these are treated as distractions, e.g. "snake game")</span></label>
+      <textarea id="blockedSearchWords" style="min-height:110px"></textarea>
+
+      <label for="allowlist">Allowed study websites <span class="hint">(one per line; subdomains included — "google.com" also allows classroom.google.com)</span></label>
+      <textarea id="allowlist" style="min-height:200px"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Rewards &amp; points 🎁</h2>
+      <p class="sub" style="margin-bottom:0">When he finishes a goal he spins for one random reward from this list (never the same one twice in a row).
+        Start a line with e.g. <code>15 min free time</code> to unlock free browsing for that long, or <code>Bonus +25 points</code> for extra points.
+        Anything else (like "Go outside and play") is shown as a reward to go and do.</p>
+      <label for="rewards">Rewards, one per line</label>
+      <textarea id="rewards" style="min-height:180px"></textarea>
+      <label class="check"><input type="checkbox" id="rewardNeedsApproval"> I confirm on Telegram that he really finished before the reward is given</label>
+      <div class="row">
+        <div><label for="moneyPer100">Pocket money for 100 points <span class="hint">(0 = off)</span></label><input id="moneyPer100" type="number" min="0" step="1"></div>
+        <div><label for="currency">Currency</label><input id="currency" maxlength="4"></div>
+      </div>
+      <p id="balanceText" style="margin:16px 0 0;font-weight:600"></p>
+      <div class="row" style="align-items:flex-end">
+        <div><label for="redeemPts">Points to redeem (paid out / spent)</label><input id="redeemPts" type="number" min="0" step="10"></div>
+        <div><button id="redeemBtn" class="ghost" style="width:100%">Redeem</button></div>
+      </div>
+      <div id="redeemMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Blocked links 🔒</h2>
+      <p class="sub" style="margin-bottom:8px">Things you blocked from Telegram. They stay blocked in every session — he must ask you for approval.</p>
+      <div id="blockedList" class="msg"></div>
+      <h2 style="margin-top:18px">Always allowed ✅</h2>
+      <p class="sub" style="margin-bottom:8px">Videos, pages and searches you tapped "Always allow" on. (Whole sites you always allow are added to the study-sites list above.)</p>
+      <div id="alwaysList" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="actions" style="margin-top:0">
+        <button id="saveBtn" class="primary">Save settings</button>
+        <button id="lockBtn" class="ghost">Cancel free-browsing unlock</button>
+        <button id="endBtn" class="danger">End current session</button>
+      </div>
+      <div id="saveMsg" class="msg"></div>
+    </div>
+  </div>
+
+</div>
+<script src="options.js"></script>
+</body>
+</html>

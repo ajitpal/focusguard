@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FocusGuard — My progress</title>
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1 id="title">My progress 🏆</h1>
+    <div class="row" style="align-items:flex-end">
+      <div><div class="big" id="points">0</div><div class="sub" style="margin:0">points<span id="money"></span></div></div>
+      <div><div class="big" id="streak" style="color:#ea580c">0</div><div class="sub" style="margin:0">day streak 🔥</div></div>
+      <div><div class="big" id="goals" style="color:#16a34a">0</div><div class="sub" style="margin:0">goals finished</div></div>
+    </div>
+    <p style="margin:18px 0 0;font-weight:600" id="levelText"></p>
+    <div class="bar"><div id="levelBar" style="width:0%"></div></div>
+    <p class="hint" id="levelHint" style="margin-top:6px"></p>
+    <div class="toplinks"><a href="session.html">▶ Start a goal</a><a href="planner.html">📅 Plan for an exam</a></div>
+  </div>
+
+  <div class="card"><h2>Badges</h2><div id="badges"></div></div>
+
+  <div class="card">
+    <h2>📅 Coming up</h2>
+    <div id="upcoming"></div>
+  </div>
+
+  <div class="card">
+    <h2>How to earn points</h2>
+    <p class="sub" style="margin:0">+1 per minute studied · +50 for finishing your goal (+20 if partly) · +20 for no distractions · +10 for a spaced review ·
+      streak bonus for studying every day · −5 for each page that had to be blocked. Finish a goal to spin for a surprise reward 🎁</p>
+  </div>
+
+  <div class="card">
+    <h2>History</h2>
+    <table class="hist"><thead><tr><th>When</th><th>Goal</th><th>Result</th><th>Points</th></tr></thead><tbody id="hist"></tbody></table>
+  </div>
+</div>
+<script src="progress.js"></script>
+</body>
+</html>

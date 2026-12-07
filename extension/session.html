@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FocusGuard — Study session</title>
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card" id="statsCard">
+    <div class="chips" id="chips" style="margin-top:0"></div>
+    <div class="toplinks"><a href="progress.html">🏆 My progress</a><a href="planner.html">📅 Plan for an exam</a></div>
+  </div>
+
+  <div class="card hidden" id="planCard">
+    <h2>📅 Today's plan</h2>
+    <div id="planList"></div>
+  </div>
+
+  <!-- START a session -->
+  <div id="startView" class="card hidden">
+    <h1 id="hello">Hi! What will you study now? 📚</h1>
+    <p class="sub">Set your goal before browsing. Finish it to earn points and a surprise reward 🎁</p>
+
+    <label for="goal">My goal for this session <span class="hint">(be specific — e.g. "Finish Science Ch 4 exercise Q1–Q10")</span></label>
+    <textarea id="goal" maxlength="200" placeholder="I will…"></textarea>
+
+    <div class="row">
+      <div>
+        <label for="subject">Subject</label>
+        <select id="subject">
+          <option>Maths</option><option>Science</option><option>Physics</option><option>Chemistry</option>
+          <option>Biology</option><option>English</option><option>Hindi</option><option>Social Science</option>
+          <option>Computer</option><option>Other</option>
+        </select>
+      </div>
+      <div>
+        <label for="minutes">How long?</label>
+        <select id="minutes">
+          <option value="15">15 min</option><option value="20">20 min</option><option value="25">25 min</option><option value="30">30 min</option>
+          <option value="45" selected>45 min</option><option value="60">60 min</option><option value="90">90 min</option><option value="120">2 hours</option>
+        </select>
+      </div>
+    </div>
+
+    <details style="margin-top:16px">
+      <summary>I need extra websites for this (optional)</summary>
+      <label for="extra">Websites, one per line <span class="hint">(your parent will see this list)</span></label>
+      <textarea id="extra" placeholder="example.com"></textarea>
+    </details>
+
+    <div id="suggest" class="suggest hidden">
+      <p id="suggestText"></p>
+      <div class="actions" style="margin-top:0">
+        <button id="splitBtn" class="primary">Split it: do Part 1 now</button>
+        <button id="keepBtn" class="ghost">Keep it as one session</button>
+      </div>
+    </div>
+
+    <div class="actions"><button id="startBtn" class="primary">Start studying ▶</button></div>
+    <div id="startMsg" class="msg"></div>
+    <div id="tip" class="tip hidden"></div>
+  </div>
+
+  <!-- END of a session -->
+  <div id="endView" class="card hidden">
+    <h1 id="endTitle">Time's up! 🎉</h1>
+    <p class="sub">How did it go with your goal?</p>
+    <div id="endGoal" class="goalbox"></div>
+    <div id="reportArea">
+      <div class="choices" id="choices">
+        <button data-v="done">✅ Finished</button>
+        <button data-v="partly">🟡 Partly</button>
+        <button data-v="no">❌ Not yet</button>
+      </div>
+      <label for="note">Anything to add? <span class="hint">(optional)</span></label>
+      <textarea id="note" maxlength="300" placeholder="e.g. Q7 was hard, need help"></textarea>
+      <div class="actions"><button id="reportBtn" class="primary">Send</button></div>
+    </div>
+    <div id="rewardArea" class="hidden">
+      <div class="wheel"><div class="box" id="wheelBox">🎁</div></div>
+      <p id="rewardText" class="sub" style="text-align:center;margin:10px 0 0"></p>
+      <p id="pointsText" style="text-align:center;font-size:18px;font-weight:700;color:#1d4ed8;margin:8px 0 0"></p>
+      <p id="badgeText" style="text-align:center;margin:6px 0 0"></p>
+      <div class="actions" style="justify-content:center">
+        <button id="freeBtn" class="primary hidden">Start my free time 🎉</button>
+        <button id="nextBtn" class="ghost">Start next goal</button>
+      </div>
+    </div>
+    <div id="endMsg" class="msg"></div>
+  </div>
+
+  <!-- Parent unlock -->
+  <div class="card">
+    <details>
+      <summary>Parent: unlock free browsing</summary>
+      <div class="row" style="margin-top:8px">
+        <div><label for="pin">Parent PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div>
+        <div><label for="unlockMin">For</label>
+          <select id="unlockMin"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">1 hour</option><option value="120">2 hours</option></select>
+        </div>
+      </div>
+      <div class="actions"><button id="unlockBtn" class="ghost">Unlock</button><a href="options.html" class="ghost" style="padding:11px 18px;border-radius:10px;text-decoration:none;color:#334155">Settings</a></div>
+      <div id="unlockMsg" class="msg"></div>
+    </details>
+  </div>
+
+</div>
+<script src="session.js"></script>
+</body>
+</html>

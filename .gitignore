@@ -1,0 +1,8 @@
+# test copy of the extension and results
+tests/ext/
+tests/*.log
+tests/results*.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

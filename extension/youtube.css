@@ -1,0 +1,32 @@
+/* Hide YouTube Shorts shelves, tabs and links so they are less tempting.
+   YouTube changes its page structure often, so some selectors may stop working over time;
+   opening a Short is still caught by the warning either way. */
+ytd-reel-shelf-renderer,
+ytd-rich-shelf-renderer[is-shorts],
+ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+ytd-guide-entry-renderer:has(a[title="Shorts"]),
+ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+yt-chip-cloud-chip-renderer:has(yt-formatted-string[title="Shorts"]),
+ytd-video-renderer:has(a[href^="/shorts/"]),
+ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+grid-shelf-view-model:has(a[href^="/shorts/"]),
+ytm-shorts-lockup-view-model,
+ytm-shorts-lockup-view-model-v2,
+ytm-reel-shelf-renderer,
+yt-tab-shape[tab-title="Shorts"],
+/* Playables (games) and Gaming */
+ytd-guide-entry-renderer:has(a[href^="/playables"]),
+ytd-guide-entry-renderer:has(a[href^="/gaming"]),
+ytd-mini-guide-entry-renderer:has(a[href^="/playables"]),
+ytd-rich-section-renderer:has(a[href^="/playables"]),
+ytd-rich-shelf-renderer:has(a[href^="/playables"]),
+ytd-rich-item-renderer:has(a[href^="/playables"]),
+ytd-mini-game-card-view-model,
+ytd-rich-shelf-renderer[is-playables],
+yt-chip-cloud-chip-renderer:has(yt-formatted-string[title="Games"]),
+yt-chip-cloud-chip-renderer:has(yt-formatted-string[title="Gaming"]) {
+  display: none !important;
+}
