@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudySentry: study focus for your child's browser, with parent alerts</title>
+<meta name="description" content="A browser extension for Chrome, Edge and Brave. Your child sets a study goal first, the timer counts only real study, Shorts and games get a reminder, and you allow or block from Telegram. No accounts, no servers.">
+<meta property="og:title" content="StudySentry">
+<meta property="og:description" content="Goal-first study sessions that count only real study time, warn on Shorts and games, and send parents Telegram alerts.">
+<meta property="og:image" content="https://ajitpal.github.io/focusguard/screenshots/promo-marquee-1400x560.png">
+<link rel="icon" href="screenshots/store-icon-128.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080b;--panel:#11131a;--line:#1f2330;--fg:#f4f5f8;--mut:#9aa0ae;--acc:#3b7bff;--grn:#34c759;--red:#ff453a;--amb:#ffb340}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:10;background:rgba(7,8,11,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none}
+.brand img{width:28px;height:28px;border-radius:7px}
+nav .links{display:flex;gap:22px;font-size:14px;color:var(--mut)}
+nav .links a{text-decoration:none}nav .links a:hover{color:var(--fg)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none;font-size:15px;border:1px solid var(--line)}
+.btn.pri{background:var(--fg);color:#000;border-color:var(--fg)}
+.btn.sm{padding:8px 14px;font-size:13px}
+header{padding:80px 0 40px;text-align:center;overflow:hidden}
+h1{font-size:clamp(36px,6vw,64px);line-height:1.05;letter-spacing:-.03em;font-weight:800}
+h1 span{background:linear-gradient(90deg,#6fa0ff,#8f7bff 50%,#4fd1c5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mut);font-size:clamp(16px,2.2vw,20px);max-width:700px;margin:18px auto 30px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;font-size:13px;color:var(--mut)}
+.badges span{border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+/* live demo: a browser window and a phone */
+.demo{margin:56px auto 0;display:flex;gap:18px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+.win{width:min(520px,100%);aspect-ratio:520/320;border-radius:16px;background:#f3f6fb;box-shadow:0 0 0 1px #2a2d35,0 30px 60px -20px rgba(59,123,255,.35);position:relative;overflow:hidden;text-align:left;color:#1b2333}
+.bar{height:34px;background:#e3e8f1;display:flex;align-items:center;gap:6px;padding:0 12px}
+.bar i{width:10px;height:10px;border-radius:50%;background:#c6ccd8}
+.bar .url{flex:1;margin-left:10px;background:#fff;border-radius:8px;height:20px;font-size:11.5px;color:#5b6475;display:flex;align-items:center;padding:0 10px;overflow:hidden;white-space:nowrap}
+.page{position:absolute;inset:34px 0 0;padding:22px 26px;transition:opacity .4s}
+.page h4{font-size:17px;margin-bottom:8px}
+.page .ln{height:9px;border-radius:5px;background:#d9dfea;margin:9px 0}
+.page .vid{height:110px;border-radius:12px;background:linear-gradient(135deg,#9be7b4,#43c96b);margin-top:12px;display:flex;align-items:center;justify-content:center;color:#0d4d24;font-weight:800;font-size:13px}
+.goalp{position:absolute;inset:34px 0 0;display:flex;align-items:center;justify-content:center;transition:opacity .4s}
+.goalp .box{background:#fff;border-radius:14px;padding:16px 18px;width:78%;box-shadow:0 8px 30px rgba(20,40,90,.12)}
+.goalp b{font-size:15px}.goalp .in{margin-top:10px;border:2px solid var(--acc);border-radius:10px;padding:8px 10px;font-size:13px;min-height:38px}
+.goalp .go{margin-top:10px;display:inline-block;background:var(--acc);color:#fff;border-radius:8px;padding:6px 12px;font-size:12.5px;font-weight:700}
+.timer{position:absolute;right:12px;bottom:12px;background:#2b4a9a;color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;transition:background .3s,opacity .3s}
+.timer.paused{background:#7b8191}
+.warn{position:absolute;inset:34px 0 0;background:rgba(12,16,30,.82);display:flex;align-items:center;justify-content:center;transition:opacity .35s}
+.warn .box{background:#fff;border-radius:14px;padding:16px 18px;width:74%;text-align:center}
+.warn b{display:block;font-size:14.5px;margin:4px 0}.warn small{font-size:12px;color:#5b6475}
+.warn .g{background:#eef4ff;border:1px solid #cfe0ff;border-radius:10px;padding:7px;margin:8px 0;font-size:12.5px;color:#23408f;font-weight:700}
+.warn .r{color:#c62828;font-size:11.5px;margin-top:6px}
+.phone{width:200px;height:320px;border-radius:30px;background:#000;box-shadow:0 0 0 1px #2a2d35;padding:8px;position:relative;text-align:left}
+.scr{width:100%;height:100%;border-radius:23px;background:#dfe7f1;overflow:hidden;display:flex;flex-direction:column}
+.tg{background:#2f3d52;color:#fff;font-size:12px;font-weight:700;padding:12px 12px 10px}.tg small{display:block;font-weight:400;color:#b8c2d3;font-size:10.5px}
+.msgs{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding:8px}
+.m{background:#fff;color:#1b2333;border-radius:10px;padding:7px 9px;font-size:11px;line-height:1.35;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
+.m.on{opacity:1;transform:none}
+.kb{display:flex;gap:5px;margin-top:5px}.kb span{flex:1;text-align:center;background:#8a95a8;color:#fff;border-radius:7px;padding:5px 0;font-size:10.5px;font-weight:700;transition:background .2s,transform .2s}
+.kb span.tap{background:var(--grn);transform:scale(.96)}
+.hide{opacity:0;pointer-events:none}
+.caption{text-align:center;color:var(--mut);font-size:13px;margin-top:16px;min-height:20px}
+section{padding:80px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;font-weight:800;margin-bottom:10px}
+.sec-lead{color:var(--mut);max-width:660px;margin-bottom:36px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card .ic{font-size:24px}.card h3{font-size:16px;margin:8px 0 4px}.card p{color:var(--mut);font-size:14px}
+.gallery{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+.gallery img{height:420px;border-radius:18px;scroll-snap-align:start;flex:none;border:1px solid var(--line)}
+.note{color:var(--mut);font-size:12.5px;margin-top:8px}
+.note a,.sec-lead a,ol.steps a,details a,footer a{color:var(--acc)}
+ol.steps{counter-reset:s;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ol.steps li{min-width:0;overflow-wrap:anywhere;counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px 16px 60px;position:relative}
+ol.steps li:before{content:counter(s);position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--fg);color:#000;font-weight:800;display:flex;align-items:center;justify-content:center}
+code{background:#1a1d26;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px}
+pre{background:#0d0f15;border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:13px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+.tw{overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+ul.ticks{list-style:none;display:grid;gap:8px}ul.ticks li{color:var(--mut);font-size:14.5px;padding-left:26px;position:relative}ul.ticks li:before{content:"✓";position:absolute;left:0;color:var(--grn);font-weight:800}
+ul.ticks b{color:var(--fg)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--mut);margin-top:8px;font-size:14px}
+footer{border-top:1px solid var(--line);padding:40px 0;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  nav .wrap{flex-wrap:wrap;height:auto;padding-top:10px;row-gap:0}
+  nav .links{display:flex;order:3;width:100%;overflow-x:auto;gap:20px;padding:10px 0 12px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+  nav .links::-webkit-scrollbar{display:none}
+  nav .links a{white-space:nowrap;padding:4px 0}
+  header{padding:48px 0 28px}
+  .lead{margin:14px auto 24px}
+  .demo{margin-top:40px}
+  .phone{width:170px;height:280px}
+  section{padding:56px 0}
+  .sec-lead{margin-bottom:24px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{padding:14px;border-radius:16px}
+  .card .ic{font-size:20px}
+  .card h3{font-size:14.5px;margin:6px 0 3px}
+  .card p{font-size:12.5px;line-height:1.45}
+  .gallery{gap:12px;margin:0 -16px;padding:0 16px 12px;scroll-padding:16px}
+  .gallery img{height:auto;width:86vw;border-radius:14px}
+  ol.steps li{padding:14px 14px 14px 54px}
+  ol.steps li:before{left:12px;top:12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#"><img src="screenshots/store-icon-128.png" alt="">StudySentry</a>
+  <div class="links"><a href="#features">Features</a><a href="#parents">For parents</a><a href="#rewards">Rewards</a><a href="#screens">Screens</a><a href="#install">Install</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a></div>
+  <a class="btn sm" href="https://github.com/ajitpal/focusguard">★ GitHub</a>
+</div></nav>
+
+<header><div class="wrap">
+  <h1>Study first.<br><span>Shorts can wait.</span></h1>
+  <p class="lead">A browser extension that asks your child for a study goal before anything else, counts only real study time, puts a reminder over YouTube Shorts and games, and lets you allow or block from your phone on Telegram.</p>
+  <div class="cta">
+    <a class="btn pri" href="https://github.com/ajitpal/focusguard/archive/refs/heads/main.zip">⬇ Download</a>
+    <a class="btn" href="https://github.com/ajitpal/focusguard">View source</a>
+  </div>
+  <div class="badges"><span>Chrome · Edge · Brave</span><span>Version {{VERSION}}</span><span>No accounts, no servers</span><span>No ads · no tracking</span></div>
+
+  <div class="demo" aria-label="Animated demo of a study session">
+    <div class="win">
+      <div class="bar"><i></i><i></i><i></i><div class="url" id="url">New tab</div></div>
+      <div class="goalp" id="goal"><div class="box"><b>What will you study now? 📚</b><div class="in" id="typed"></div><span class="go">Start studying</span></div></div>
+      <div class="page hide" id="page"><h4>Photosynthesis · Chapter 6</h4><div class="ln" style="width:92%"></div><div class="ln" style="width:80%"></div><div class="vid" id="vid">▶ Photosynthesis, full chapter</div></div>
+      <div class="warn hide" id="warn"><div class="box">📵<b>A YouTube Short is off during study time</b><small>You set this goal for yourself:</small><div class="g">Science Ch 6, questions 1 to 10</div><small>📲 Your parent has been sent a message.</small><div class="r" id="cd">Blocked in 45 s unless your parent allows it</div></div></div>
+      <div class="timer hide" id="timer">⏱ 30:00 left</div>
+    </div>
+    <div class="phone"><div class="scr">
+      <div class="tg">Study alerts<small>your private bot</small></div>
+      <div class="msgs">
+        <div class="m" id="m1">▶️ Started studying<br>Goal: Science Ch 6, Q1 to Q10<br>Planned: 30 min</div>
+        <div class="m" id="m2">⚠️ Trying to open a YouTube Short<div class="kb"><span id="allow">✅ Allow</span><span>⛔ Block</span></div></div>
+        <div class="m" id="m3">🎯 Says the goal is FINISHED<div class="kb"><span id="yes">Give reward</span><span>Not yet</span></div></div>
+      </div>
+    </div></div>
+  </div>
+  <p class="caption" id="cap">Every session starts with a goal</p>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <h2>Built for the moment focus slips.</h2>
+  <p class="sec-lead">Study sites work normally. The distractions get a gentle reminder first, and you make the call.</p>
+  <div class="grid">
+    <div class="card"><div class="ic">🎯</div><h3>Goal first</h3><p>Every time a browser opens, your child picks a goal idea for the subject and fills in the blanks, or writes one. Keyboard-mashing and off-topic goals are refused.</p></div>
+    <div class="card"><div class="ic">⏱</div><h3>Only real study counts</h3><p>The timer runs while a study video plays in a visible tab or a study page is in use. It pauses, turns grey and says why when the video stops or the tab is hidden.</p></div>
+    <div class="card"><div class="ic">🙋</div><h3>"Still studying?"</h3><p>Play a video and walk away, and after a few quiet minutes the timer asks. No answer, and that time comes off and you're told.</p></div>
+    <div class="card"><div class="ic">📵</div><h3>Shorts and games get a reminder</h3><p>Shorts, Playables, Gaming, Trending, YouTube Music and sites not on your list show the goal full screen, pause the video and count down.</p></div>
+    <div class="card"><div class="ic">🔎</div><h3>Fun searches are caught</h3><p>Searches like "snake game" or "memes" get the same reminder. Normal study searches go through. You edit the word list.</p></div>
+    <div class="card"><div class="ic">🎬</div><h3>"Is this video for your goal?"</h3><p>When a video title has nothing to do with the goal, your child is asked. Every title goes into your report.</p></div>
+    <div class="card"><div class="ic">🧹</div><h3>Less to tempt</h3><p>Shorts and Playables are hidden on YouTube's home page and sidebar, and the embed player loophole is closed.</p></div>
+    <div class="card"><div class="ic">➕</div><h3>Flexible time</h3><p>Not sure how long a video is? Your child can add or take off a few minutes, or "Fit this video", within your limits, and you can undo it.</p></div>
+    <div class="card"><div class="ic">📅</div><h3>Exam planner</h3><p>Enter the exam date and topics. Big topics are split into steps, spread over the days before, with spaced reviews and a final revision.</p></div>
+  </div>
+</div></section>
+
+<section id="parents"><div class="wrap">
+  <h2>You decide, from your phone.</h2>
+  <p class="sec-lead">Alerts go from the browser straight to your own Telegram bot. Every message that needs a decision has buttons.</p>
+  <div class="two">
+    <div class="card"><h3 style="margin-top:0">What you get on Telegram</h3>
+      <ul class="ticks" style="margin-top:12px">
+        <li><b>Started studying</b> with the goal, subject and planned time</li>
+        <li><b>Every new site, video and search</b>, each with a Block button (you can switch these off)</li>
+        <li><b>Trying to open a Short or game</b>, with Allow now, Always allow and Block</li>
+        <li><b>Asks to open a page</b>, with the reason your child typed</li>
+        <li><b>Session summary</b>: real study minutes, time paused, missed checks, distractions and every video</li>
+        <li><b>Says the goal is finished</b>, with Give reward or Not finished yet</li>
+      </ul></div>
+    <div class="card"><h3 style="margin-top:0">How your decisions work</h3>
+      <ul class="ticks" style="margin-top:12px">
+        <li><b>Allow</b> opens the page at once, even one that was already blocked</li>
+        <li><b>Block</b> closes it on screen within seconds and keeps it blocked in every future session</li>
+        <li><b>No answer</b>: the page is blocked when the countdown ends, and you can still allow it later</li>
+        <li><b>Fair self-unlocks</b>: your child can give a reason a set number of times per session, and you can still block it</li>
+        <li><b>Strict mode</b> holds every new video until you allow it</li>
+        <li><b>Free browsing</b> unlocks for 15 minutes to 2 hours with your PIN</li>
+      </ul></div>
+  </div>
+</div></section>
+
+<section id="rewards"><div class="wrap">
+  <h2>Motivation that's earned.</h2>
+  <p class="sec-lead">Points for minutes studied, finished goals and focused sessions. Rewards only after you confirm.</p>
+  <div class="grid">
+    <div class="card"><div class="ic">⭐</div><h3>Points</h3><p>+1 per minute studied, +50 for a finished goal, +20 for no distractions, +10 for a spaced review, a streak bonus, and −5 for each page that had to be blocked.</p></div>
+    <div class="card"><div class="ic">🏆</div><h3>Levels, streaks and badges</h3><p>Starter, Learner, Focused and on. Badges for a first goal, 3- and 7-day streaks and zero-distraction sessions, all on a My progress page.</p></div>
+    <div class="card"><div class="ic">🎁</div><h3>Spin for a reward</h3><p>Finish a goal and a wheel picks a reward from your list: free time, playing outside, a snack, bonus points. "Not finished yet" means no points.</p></div>
+    <div class="card"><div class="ic">💰</div><h3>Pocket money</h3><p>Optional: set what 100 points are worth, and use Redeem when you pay out.</p></div>
+    <div class="card"><div class="ic">🔁</div><h3>One score across browsers</h3><p>On Windows, a small optional helper shares points between Chrome, Edge and Brave on the same computer. It never uses the internet.</p></div>
+    <div class="card"><div class="ic">💾</div><h3>Backup and restore</h3><p>Save points, streak, badges and history to a file before an update, and put them back from it if anything goes missing.</p></div>
+  </div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+  <h2>A look inside</h2>
+  <p class="sec-lead">Swipe through what your child sees and what you get on your phone.</p>
+  <div class="gallery">
+    <img src="screenshots/screenshot-1-warning.png" alt="A YouTube Short gets a goal reminder with a countdown" loading="lazy">
+    <img src="screenshots/screenshot-2-parent-alerts.png" alt="Telegram alerts with Allow and Block buttons" loading="lazy">
+    <img src="screenshots/screenshot-3-goal-and-plan.png" alt="The goal page with today's plan" loading="lazy">
+    <img src="screenshots/screenshot-4-reward.png" alt="Time's up: a random reward and points" loading="lazy">
+    <img src="screenshots/screenshot-5-exam-planner.png" alt="The exam planner with spaced repetition" loading="lazy">
+    <img src="screenshots/screenshot-extra-timer.png" alt="The live countdown on a study page" loading="lazy">
+    <img src="screenshots/screenshot-extra-progress.png" alt="Points, levels, streaks and badges" loading="lazy">
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2>Set up in about ten minutes</h2>
+  <p class="sec-lead">Do this on your child's computer, once per browser. The full guide, including the Windows lock-down steps, is in the <a href="https://github.com/ajitpal/focusguard#readme">README</a>.</p>
+  <ol class="steps">
+    <li><b>Download</b> StudySentry from the button above and unzip it somewhere it will stay.</li>
+    <li><b>Make a Telegram bot.</b> In Telegram, open <b>@BotFather</b>, send <code>/newbot</code>, pick a name, and keep the token it gives you. Open your new bot and press <b>Start</b>.</li>
+    <li><b>Load the extension</b> in each browser: open <code>chrome://extensions</code>, <code>edge://extensions</code> or <code>brave://extensions</code>, turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and pick the <code>extension</code> folder.</li>
+    <li><b>Open Parent settings</b>, read the data notice and agree, set a PIN, paste the bot token, press <b>Find my chat</b>, <b>Save</b>, then <b>Send test message</b>. Use the same PIN in every browser.</li>
+    <li><b>Make it stick</b> (recommended): give your child a Standard Windows account and run <code>windows\lockdown.ps1</code> from your admin account to turn off Incognito, Guest mode and new profiles.
+      <pre>Set-ExecutionPolicy -Scope Process Bypass
+.\lockdown.ps1</pre></li>
+  </ol>
+  <p class="note" style="margin-top:14px">Updating? Save a backup in Parent settings first, replace the files in the same folder, and press ↻ on the extensions page. Don't remove and re-add it: the browser would start with empty storage.</p>
+</div></section>
+
+<section id="privacy"><div class="wrap">
+  <h2>Private by design</h2>
+  <p class="sec-lead">No accounts, no servers, no analytics, no ads. Everything stays in the browser. The only thing that leaves it is the alerts, and they go straight to your own Telegram bot over HTTPS. Read the full <a href="privacy.html">privacy policy</a>.</p>
+  <div class="tw"><table>
+    <tr><th>What it handles</th><th>Why</th></tr>
+    <tr><td>Addresses of pages opened during study time</td><td>To tell study pages from distractions and apply your Allow and Block decisions</td></tr>
+    <tr><td>YouTube video titles and Google or YouTube searches</td><td>To check videos against the goal, catch game searches, and show you in the report</td></tr>
+    <tr><td>Whether a study video is playing, and when the mouse or keyboard was last used</td><td>To count only real study time. What is typed is never read</td></tr>
+    <tr><td>Goal, points, streaks, plans and rewards</td><td>To run sessions and show progress</td></tr>
+    <tr><td>Your settings: a first name or nickname, PIN (stored as a hash), bot token</td><td>To set up the extension</td></tr>
+  </table></div>
+  <p class="note" style="margin-top:14px">Nothing starts until a parent agrees to the data notice, and your child sees a notice that you receive alerts.</p>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2>Questions</h2>
+  <details><summary>Can my child just remove it?</summary><p>On an administrator account, yes. Making their Windows account a Standard user is the most important step, and the lock-down script closes Incognito, Guest mode and new profiles. The README explains how to force-install it from the Chrome Web Store so it can't be removed.</p></details>
+  <details><summary>Does it work outside the browser?</summary><p>No. Games and desktop apps are outside it. Windows Family Safety screen-time limits can cover those.</p></details>
+  <details><summary>Can the timer be fooled?</summary><p>It knows a study video is playing in a visible tab and whether the mouse or keyboard was used, not whether anyone is looking. The "Still studying?" check, your alerts and the video list in your summary are the backstop.</p></details>
+  <details><summary>No Telegram message arrived. What now?</summary><p>Parent settings shows whether the last message was sent. The usual causes are a token or chat that wasn't saved, a bot that was never started, or a browser that wasn't set up yet. Each browser needs the token once.</p></details>
+  <details><summary>Will my child's points survive an update?</summary><p>Yes, if you replace the files in the same folder and press ↻. Save a backup first, and use Restore or Add or restore points if anything goes missing.</p></details>
+  <details><summary>Does it need the internet?</summary><p>Only to send your Telegram alerts and read your button taps. There is no StudySentry server, and the developer never sees your data.</p></details>
+</div></section>
+
+<footer><div class="wrap">
+  <span>StudySentry {{VERSION}} · <a href="privacy.html">Privacy policy</a> · <a href="https://github.com/ajitpal/focusguard/issues">Report a problem</a></span>
+  <span>Not affiliated with YouTube, Google or Telegram.</span>
+</div></footer>
+
+<script>
+(function(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const $=id=>document.getElementById(id), show=(el,on)=>el.classList.toggle('hide',!on);
+  const goal="Science Ch 6, questions 1 to 10";
+  let t=1800, tick=null;
+  const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  function run(){ clearInterval(tick); tick=setInterval(()=>{ if(!$('timer').classList.contains('paused')){ t=Math.max(0,t-7); $('timer').textContent='⏱ '+fmt(t)+' left'; } },300); }
+  const steps=[
+    [0,()=>{ t=1800; ['page','warn','timer'].forEach(i=>show($(i),false)); show($('goal'),true); $('typed').textContent=''; $('url').textContent='New tab'; ['m1','m2','m3'].forEach(i=>$(i).classList.remove('on')); $('allow').classList.remove('tap'); $('yes').classList.remove('tap'); $('cap').textContent='Every session starts with a goal'; let k=0; const ty=setInterval(()=>{ $('typed').textContent=goal.slice(0,++k); if(k>=goal.length) clearInterval(ty); },45); }],
+    [2600,()=>{ show($('goal'),false); show($('page'),true); show($('timer'),true); $('timer').classList.remove('paused'); $('url').textContent='youtube.com/watch'; $('m1').classList.add('on'); $('cap').textContent='The timer counts while the study video plays'; run(); }],
+    [5200,()=>{ $('url').textContent='youtube.com/shorts'; show($('warn'),true); $('timer').classList.add('paused'); $('timer').textContent='⏱ Paused'; $('m2').classList.add('on'); $('cap').textContent='A Short gets a reminder, and you get a message'; let c=45; const cd=setInterval(()=>{ c-=3; $('cd').innerHTML='Blocked in '+Math.max(c,0)+' s unless your parent allows it'; if(c<=30) clearInterval(cd); },300); }],
+    [8200,()=>{ $('allow').classList.add('tap'); show($('warn'),false); $('url').textContent='youtube.com/watch'; $('timer').classList.remove('paused'); $('cap').textContent='You tap Allow or Block, right from Telegram'; }],
+    [10600,()=>{ $('m3').classList.add('on'); $('cap').textContent='Goal finished? You confirm the reward'; }],
+    [12400,()=>{ $('yes').classList.add('tap'); }],
+  ];
+  function loop(){ steps.forEach(([ms,fn])=>setTimeout(fn,ms)); setTimeout(loop,14500); }
+  loop();
+})();
+</script>
+</body>
+</html>

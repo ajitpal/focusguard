@@ -9,3 +9,4 @@ Thumbs.db
 
 # store package (built from extension/; attach to a GitHub release instead)
 store/*.zip
+_site/
