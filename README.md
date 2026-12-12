@@ -4,6 +4,11 @@
 
 > **After updating from an older copy:** open **Parent settings**, read the new data notice, tick "I agree" and **Save**. StudySentry stays switched off until a parent agrees.
 
+## What's new in 1.5.1
+
+- **Add or restore points.** If his points went missing after an update or a re-install, open Parent settings → *Rewards & points* → **Add or restore points**, type the number of points (and his streak, if that was lost too) and press **Add points**. They count toward his level unless you untick the box, show in his history as "Added by parent", and you get a Telegram message. With points sharing on, they reach the other browsers too.
+- **Backup and restore.** **Save a backup file** puts his points, level, streak, badges and history in a file in your Downloads folder. **Restore** puts them back from that file. Save a backup before every update.
+
 ## What's new in 1.5 (from your son's feedback)
 
 - **He can change the time during a session.** He often doesn't know how long a video is until he finds it. The floating timer and the toolbar popup now have −5 / +5 / +10 / +15 buttons, and on a YouTube video a **"Fit this video"** button sets the time to what's left of the video. Limits (Parent settings → *Study timer*): at most 3 changes per session and at most 2 hours in total, and he can't go below the time he has already studied. **Every change is sent to you on Telegram with an ↩️ Undo button.**
@@ -87,7 +92,9 @@ Each browser keeps its own settings, so repeat the setup in Edge and Brave. **Us
 
 ### Updating from an older version
 
-Replace the files in the `extension` folder with the new ones (or pull the new version with git), then on each browser's extensions page press the **↻ reload** button on the StudySentry card. Settings, points and history are kept. Version 1.5 adds two permissions, `idle` (is the PC in use?) and `nativeMessaging` (talk to the points-sharing helper). As far as I know neither shows a warning, but if a browser asks, accept it.
+First save a backup (Parent settings → *Rewards & points* → **Save a backup file**). Then replace the files **in the same `extension` folder** the browser already loads (or pull the new version with git), and on each browser's extensions page press the **↻ reload** button on the StudySentry card. Settings, points and history are kept.
+
+**Don't remove StudySentry and load it again, and don't load a copy from a different folder.** For an unpacked extension the browser treats either as a new extension with empty storage, so points, settings and history start from zero. If that already happened, use **Restore** with your backup, or **Add or restore points** to put his points back by hand. Version 1.5 adds two permissions, `idle` (is the PC in use?) and `nativeMessaging` (talk to the points-sharing helper). As far as I know neither shows a warning, but if a browser asks, accept it.
 
 ### Share points across browsers (optional, 2 minutes)
 
@@ -167,7 +174,7 @@ You can see and undo your blocks under **Blocked links** in Parent settings, wit
 
 The `tests` folder holds two kinds of automated test:
 
-- **`node tests/unit_tests.js`** runs the real background code with a fake browser and a fake helper shared by "Chrome", "Edge" and "Brave". It checks the goal ideas and random-text check, real-study-time counting, "Still studying?", time changes and Undo, "Not finished yet" giving 0 points, blocked-video minutes being removed, and points sharing (including two browsers earning points at once, a hand-edited file and a removed helper). Needs only Node.js.
+- **`node tests/unit_tests.js`** runs the real background code with a fake browser and a fake helper shared by "Chrome", "Edge" and "Brave". It checks the goal ideas and random-text check, real-study-time counting, "Still studying?", time changes and Undo, "Not finished yet" giving 0 points, blocked-video minutes being removed, and points sharing (including two browsers earning points at once, a hand-edited file and a removed helper), and adding or restoring points from a backup. Needs only Node.js.
 - **Browser tests** run the extension in a real Chromium browser, with fake versions of YouTube, Google and Telegram, and play both your son (including trying to get around it) and you tapping the buttons: `run_tests.py` (blocking and alerts), `run_tests_rewards.py` (timer, rewards, planner) and `run_tests_15.py` (the 1.5 features). To run them: `pip install playwright`, then `python -m playwright install chromium`, then `sh prepare.sh` and the `python run_tests*.py` files from the `tests` folder. They run on Linux or WSL; I haven't checked them on plain Windows.
 
 The Windows helper (`windows\studysentry-host.ps1`, `install-sync.ps1`) can only be tested on Windows: `install-sync.ps1 -Test` does that.

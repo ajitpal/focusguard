@@ -266,3 +266,54 @@ async function quickSplit({ goal, subject, minutes }) {
 }
 
 if (typeof module !== 'undefined') module.exports = { buildPlan, addDays, daysBetween, dayStr, calcPoints, parseReward, pickReward, streakAfter, levelInfo, itemsForToday, REVIEW_DAYS };
+
+// ---------- 1.5.1: parent adds or restores points, backup and restore ----------
+// Points the parent adds (for example, points lost when the extension was re-installed).
+async function addParentPoints({ points, reason, countLevel, streakDays }) {
+  const n = Math.round(Number(points) || 0);
+  const days = streakDays === '' || streakDays == null ? null : Math.round(Number(streakDays));
+  if (!(n >= 1 && n <= 100000) && days === null) return { ok: false, error: 'Enter between 1 and 100000 points.' };
+  if (days !== null && !(days >= 0 && days <= 3650)) return { ok: false, error: 'Streak must be between 0 and 3650 days.' };
+  const prog = await getProgress();
+  const levelBefore = levelInfo(prog.earned).level;
+  if (n >= 1 && n <= 100000) {
+    prog.points += n;
+    if (countLevel !== false) prog.earned += n;
+    const goal = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Points added by parent';
+    prog.history.push({ id: makeId(), t: Date.now(), goal, result: 'added', points: n, minutes: 0 });
+  }
+  if (days !== null) {
+    const today = dayStr(Date.now());
+    // Studying today should carry the streak on, so it counts as if the last study day was yesterday,
+    // unless he already studied today.
+    prog.streak = { count: days, lastDay: days === 0 ? '' : (prog.streak && prog.streak.lastDay === today ? today : addDays(today, -1)) };
+  }
+  await saveProgress(prog);
+  return { ok: true, added: n >= 1 ? n : 0, balance: prog.points, earned: prog.earned, streak: prog.streak.count, levelUp: levelInfo(prog.earned).level > levelBefore };
+}
+
+function backupFile(prog, version) {
+  return { app: 'StudySentry', kind: 'progress-backup', v: 1, version: version || '', exportedAt: new Date(Date.now()).toISOString(), progress: prog };
+}
+
+// Checks a backup file and keeps only fields StudySentry knows, with sane values.
+function readBackup(data) {
+  if (!data || typeof data !== 'object' || data.app !== 'StudySentry' || data.kind !== 'progress-backup' || !data.progress || typeof data.progress !== 'object')
+    return { ok: false, error: 'This is not a StudySentry backup file.' };
+  const p = data.progress;
+  const num = (v, max) => { const x = Math.round(Number(v) || 0); return Math.min(max, Math.max(0, x)); };
+  const str = (v, max) => String(v == null ? '' : v).slice(0, max);
+  const history = (Array.isArray(p.history) ? p.history : []).filter(h => h && typeof h === 'object').slice(-300).map(h => ({
+    id: str(h.id, 20) || makeId(), t: num(h.t, 8.64e15), goal: str(h.goal, 200), subject: str(h.subject, 40), result: str(h.result, 20),
+    points: Math.max(-1e7, Math.min(1e7, Math.round(Number(h.points) || 0))), minutes: num(h.minutes, 100000), reward: str(h.reward, 200)
+  }));
+  const badges = (Array.isArray(p.badges) ? p.badges : []).filter(b => b && typeof b === 'object' && b.id).slice(0, 200)
+    .map(b => ({ id: str(b.id, 40), name: str(b.name, 80), at: num(b.at, 8.64e15) }));
+  const st = p.streak && typeof p.streak === 'object' ? p.streak : {};
+  const progress = {
+    points: num(p.points, 1e7), earned: num(p.earned, 1e7), redeemed: num(p.redeemed, 1e7), history, badges,
+    streak: { count: num(st.count, 3650), lastDay: /^\d{4}-\d{2}-\d{2}$/.test(st.lastDay || '') ? st.lastDay : '' },
+    lastRewardIdx: Math.round(Number(p.lastRewardIdx)) >= 0 ? Math.round(Number(p.lastRewardIdx)) : -1, pending: null
+  };
+  return { ok: true, progress, exportedAt: str(data.exportedAt, 40) };
+}

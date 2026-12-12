@@ -181,6 +181,41 @@ $('redeemBtn').onclick = async () => {
   else setMsg('redeemMsg', r.error || 'Failed');
 };
 
+$('addBtn').onclick = async () => {
+  const n = $('addPts').value.trim(), streak = $('addStreak').value.trim();
+  if (!n && !streak) { setMsg('addMsg', 'Enter points to add, or a streak.'); return; }
+  const r = await send({ type: 'addPoints', pin, points: n ? Number(n) : 0, reason: $('addReason').value, countLevel: $('addLevel').checked, streakDays: streak === '' ? null : Number(streak) });
+  if (r.ok) {
+    setMsg('addMsg', `Done. Balance now ${r.balance} points${streak !== '' ? `, streak ${r.streak} days` : ''}.`, true);
+    $('addPts').value = ''; $('addReason').value = ''; $('addStreak').value = '';
+    loadBalance();
+  } else setMsg('addMsg', r.error || 'Failed');
+};
+
+$('exportBtn').onclick = async () => {
+  const r = await send({ type: 'exportProgress', pin });
+  if (!r.ok) { setMsg('backupMsg', r.error || 'Failed'); return; }
+  const blob = new Blob([JSON.stringify(r.file, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `StudySentry-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setMsg('backupMsg', `Backup saved to your Downloads folder (${r.file.progress.points} points).`, true);
+};
+
+$('importBtn').onclick = async () => {
+  const f = $('importFile').files && $('importFile').files[0];
+  if (!f) { setMsg('backupMsg', 'Choose a backup file first.'); return; }
+  let data;
+  try { data = JSON.parse(await f.text()); } catch (e) { setMsg('backupMsg', 'That file could not be read.'); return; }
+  const pts = data && data.progress ? Number(data.progress.points) || 0 : 0;
+  if (!confirm(`Restore this backup? His balance will become ${pts} points, and the current points, streak, badges and history will be replaced.`)) return;
+  const r = await send({ type: 'importProgress', pin, data });
+  if (r.ok) { setMsg('backupMsg', `Restored: ${r.balance} points, streak ${r.streak} days, ${r.goals} goals finished.`, true); $('importFile').value = ''; loadBalance(); }
+  else setMsg('backupMsg', r.error || 'Failed');
+};
+
 $('lockBtn').onclick = async () => { await send({ type: 'parentLock' }); setMsg('saveMsg', 'Free browsing cancelled.', true); };
 $('endBtn').onclick = async () => { await send({ type: 'endEarly' }); setMsg('saveMsg', 'Session ended (summary sent).', true); };
 

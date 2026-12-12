@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const send = msg => new Promise(r => chrome.runtime.sendMessage(msg, x => { void chrome.runtime.lastError; r(x || {}); }));
-const label = { done: '✅ Finished', partly: '🟡 Partly', no: '❌ Not yet', notconfirmed: '⏸ Not confirmed', rejected: '🚫 Parent said not finished (no points)', redeemed: '💰 Redeemed' };
+const label = { done: '✅ Finished', partly: '🟡 Partly', no: '❌ Not yet', notconfirmed: '⏸ Not confirmed', rejected: '🚫 Parent said not finished (no points)', redeemed: '💰 Redeemed', added: '➕ Added by parent', restored: '♻️ Restored from backup' };
 
 (async () => {
   const d = await send({ type: 'getProgress' });

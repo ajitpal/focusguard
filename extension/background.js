@@ -1239,6 +1239,36 @@ async function handleMessage(msg, sender) {
       return { ok: true, balance: prog.points };
     }
 
+    // 1.5.1: the parent adds or restores points (e.g. points lost when the extension was re-installed).
+    case 'addPoints': {
+      if (!(await pinOk(settings, msg.pin))) return { ok: false, error: 'Wrong PIN' };
+      const r = await addParentPoints(msg);
+      if (r.ok) {
+        const bits = [];
+        if (r.added) bits.push(`added ${r.added} points to ${settings.childName}'s balance${msg.countLevel === false ? ' (not counted toward his level)' : ''}`);
+        if (msg.streakDays !== '' && msg.streakDays != null) bits.push(`set his streak to ${r.streak} days`);
+        sendTelegram(`➕ You ${bits.join(' and ')}. Balance now ${r.balance} points${moneyText(settings, r.balance) ? ` (≈ ${moneyText(settings, r.balance)})` : ''}.`);
+      }
+      return r;
+    }
+
+    case 'exportProgress': {
+      if (!(await pinOk(settings, msg.pin))) return { ok: false, error: 'Wrong PIN' };
+      await syncIfStale(0, 1500);    // include points from the other browsers when sharing is on
+      return { ok: true, file: backupFile(await getProgress(), (chrome.runtime.getManifest ? chrome.runtime.getManifest().version : '')) };
+    }
+
+    case 'importProgress': {
+      if (!(await pinOk(settings, msg.pin))) return { ok: false, error: 'Wrong PIN' };
+      const b = readBackup(msg.data);
+      if (!b.ok) return b;
+      const prog = b.progress;
+      prog.history.push({ id: makeId(), t: Date.now(), goal: 'Restored from a backup' + (b.exportedAt ? ` saved ${b.exportedAt.slice(0, 10)}` : ''), result: 'restored', points: 0, minutes: 0 });
+      await saveProgress(prog);
+      sendTelegram(`♻️ You restored ${settings.childName}'s points from a backup. Balance now ${prog.points} points, streak ${prog.streak.count} days.`);
+      return { ok: true, balance: prog.points, earned: prog.earned, streak: prog.streak.count, goals: prog.history.filter(h => h.result === 'done').length };
+    }
+
     case 'getStatus': {
       if (!settings.consentAt) return { session: null, unlockUntil: 0, noConsent: true, childName: settings.childName, points: 0, pinSet: !!settings.pinHash };
       syncIfStale(60000, 0);

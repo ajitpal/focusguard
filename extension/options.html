@@ -151,6 +151,28 @@
         <div><button id="redeemBtn" class="ghost" style="width:100%">Redeem</button></div>
       </div>
       <div id="redeemMsg" class="msg"></div>
+
+      <h3 style="margin:22px 0 4px;font-size:16px">Add or restore points ➕</h3>
+      <p class="sub" style="margin:0">For points he lost when StudySentry was re-installed, or any bonus you want to give. He sees them in his history as "Added by parent", and you get a Telegram message.</p>
+      <div class="row" style="align-items:flex-end">
+        <div><label for="addPts">Points to add</label><input id="addPts" type="number" min="1" max="100000" step="10"></div>
+        <div style="flex:2"><label for="addReason">Reason <span class="hint">(shown in his history)</span></label><input id="addReason" maxlength="80" placeholder="Points carried over from before the update"></div>
+      </div>
+      <div class="row" style="align-items:flex-end">
+        <div><label for="addStreak">Set streak to (days) <span class="hint">(leave blank to keep)</span></label><input id="addStreak" type="number" min="0" max="3650" step="1"></div>
+        <div><button id="addBtn" class="ghost" style="width:100%">Add points</button></div>
+      </div>
+      <label class="check"><input type="checkbox" id="addLevel" checked> Also count these points toward his level</label>
+      <div id="addMsg" class="msg"></div>
+
+      <h3 style="margin:22px 0 4px;font-size:16px">Backup 💾</h3>
+      <p class="sub" style="margin:0">Save a backup before you update or re-install StudySentry, then restore it if his points go missing. Restoring replaces the points, streak, badges and history in this browser (and in the other browsers, if points sharing is on).</p>
+      <div class="row" style="align-items:flex-end">
+        <div><button id="exportBtn" class="ghost" style="width:100%">Save a backup file</button></div>
+        <div><label for="importFile">Backup file to restore</label><input id="importFile" type="file" accept=".json,application/json"></div>
+        <div><button id="importBtn" class="ghost" style="width:100%">Restore</button></div>
+      </div>
+      <div id="backupMsg" class="msg"></div>
     </div>
 
     <div class="card">

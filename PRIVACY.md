@@ -1,6 +1,6 @@
 # StudySentry — Privacy Policy
 
-_Last updated: 12 December 2026 (version 1.5)_
+_Last updated: 13 December 2026 (version 1.5.1)_
 
 StudySentry ("the extension") is a browser extension that helps a parent or guardian keep a child focused during study sessions. This policy explains what information the extension handles, why, and where it goes.
 
@@ -43,6 +43,7 @@ No information is sold, shared with third parties for any other purpose, used fo
 
 - Session data is kept in the browser until it is overwritten by later sessions (history is capped, e.g. the last 300 progress entries).
 - The parent can unblock links and redeem points in *Parent settings*.
+- **Backups:** the parent can save a backup file of the points, streak, badges and study history (it contains goals and subjects, no settings, PIN or Telegram details). It is saved only to the computer's Downloads folder and is never uploaded anywhere.
 - **Removing the extension deletes all of its stored data** from the browser. If the points-sharing helper was installed, its file is removed with `install-sync.ps1 -Uninstall -RemoveData`.
 - Messages already sent to Telegram can be deleted in Telegram by the parent.
 

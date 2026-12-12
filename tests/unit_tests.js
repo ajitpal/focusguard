@@ -2,7 +2,7 @@
 //   node tests/unit_tests.js
 // Covers: goal templates and the random-text check, real-study-time counting, "Still studying?",
 // time changes (limits + parent undo), rejected goals giving 0 points, blocked-video time removed,
-// and points sharing between several browsers through a fake native helper.
+// points sharing between several browsers through a fake native helper, and (1.5.1) parent-added points and backup/restore.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -370,6 +370,49 @@ async function run(b, seconds, tickOpts, stepFn) {
   ok(M.points === 90 && M.earned === 120 && M.history.length === 2, 'M1 3-way merge adds both sides\' changes', { points: M.points, earned: M.earned, h: M.history.length });
   const M2 = merge(Bp, { ...Bp, points: 0 }, { ...Bp, points: 0 });
   ok(M2.points >= 0, 'M2 points never go below zero');
+
+  // ================= 1.5.1: add / restore points, backup =================
+  {
+    const h2 = makeHelper();
+    const P = makeBrowser('Chrome', h2);
+    await P.setup();
+    const Q = makeBrowser('Edge', h2);
+    await Q.setup();
+    await P.fn('syncProgress')(); await Q.fn('syncProgress')();
+    let x = await P.msg({ type: 'addPoints', pin: '0000', points: 100 });
+    ok(!x.ok && !((P.store.progress || {}).points), 'R1 adding points needs the parent PIN', x);
+    const tg0 = P.telegram.length;
+    x = await P.msg({ type: 'addPoints', pin: '1234', points: 250, reason: 'Points from before the update', countLevel: true });
+    await wait(20);
+    const pp = P.store.progress;
+    ok(x.ok && pp.points === 250 && pp.earned === 250 && pp.history.some(h => h.result === 'added' && h.points === 250 && h.goal === 'Points from before the update'), 'R2 added points go to balance, level and history', { x, p: pp.points, e: pp.earned });
+    ok(P.telegram.slice(tg0).some(m => /added 250 points/.test(m.text || '')), 'R3 parent gets a Telegram note about added points');
+    x = await P.msg({ type: 'addPoints', pin: '1234', points: 50, countLevel: false });
+    ok(x.ok && P.store.progress.points === 300 && P.store.progress.earned === 250, 'R4 points can be added without counting toward the level', { p: P.store.progress.points, e: P.store.progress.earned });
+    x = await P.msg({ type: 'addPoints', pin: '1234', streakDays: 6 });
+    ok(x.ok && P.store.progress.streak.count === 6 && P.store.progress.streak.lastDay < P.fn('dayStr')(clock.t), 'R5 streak can be set on its own, and studying today carries it on', P.store.progress.streak);
+    x = await P.msg({ type: 'addPoints', pin: '1234', points: -20 });
+    ok(!x.ok && P.store.progress.points === 300, 'R6 negative or empty amounts are refused', x);
+    await wait(500);
+    await P.fn('syncProgress')(); await Q.fn('syncProgress')();
+    ok(Q.store.progress.points === 300 && Q.store.progress.streak.count === 6, 'R7 added points reach the other browsers', { q: Q.store.progress.points });
+
+    // Backup and restore into a fresh install with no helper.
+    x = await P.msg({ type: 'exportProgress', pin: '1234' });
+    ok(x.ok && x.file.app === 'StudySentry' && x.file.progress.points === 300, 'R8 backup file holds the points', x.file && x.file.progress && x.file.progress.points);
+    const file = JSON.parse(JSON.stringify(x.file));
+    const F = makeBrowser('Chrome', null);
+    await F.setup();
+    let y = await F.msg({ type: 'importProgress', pin: '0000', data: file });
+    ok(!y.ok, 'R9 restoring needs the parent PIN');
+    y = await F.msg({ type: 'importProgress', pin: '1234', data: file });
+    ok(y.ok && F.store.progress.points === 300 && F.store.progress.earned === 250 && F.store.progress.streak.count === 6 && F.store.progress.history.some(h => h.result === 'restored'), 'R10 a backup restores points, level, streak and history', { y });
+    y = await F.msg({ type: 'importProgress', pin: '1234', data: { hello: 1 } });
+    ok(!y.ok && F.store.progress.points === 300, 'R11 a file that is not a backup is refused', y);
+    const bad = JSON.parse(JSON.stringify(file)); bad.progress.points = -500; bad.progress.history.push({ goal: '<b>x</b>', points: 'abc' }); bad.progress.pending = { evil: 1 };
+    y = await F.msg({ type: 'importProgress', pin: '1234', data: bad });
+    ok(y.ok && F.store.progress.points === 0 && F.store.progress.pending === null && F.store.progress.history.every(h => typeof h.points === 'number'), 'R12 bad values in a backup are cleaned', F.store.progress.points);
+  }
 
   // ================= settings =================
   r = await A.msg({ type: 'saveSettings', pin: '1234', settings: { presenceVideoMinutes: 0, maxSessionMinutes: 2, goalTemplates: ['  Maths | Do ___  ', ''] } });
