@@ -1,6 +1,6 @@
 # Store listing — copy & paste
 
-Package to upload: **`StudySentry-1.4.0.zip`** (same file for Chrome Web Store and Microsoft Edge Add-ons; Brave users install from the Chrome Web Store).
+Package to upload: **`StudySentry-1.5.0.zip`** (same file for Chrome Web Store and Microsoft Edge Add-ons; Brave users install from the Chrome Web Store).
 
 ---
 
@@ -8,8 +8,8 @@ Package to upload: **`StudySentry-1.4.0.zip`** (same file for Chrome Web Store a
 
 **Name** (from the package): `StudySentry — Kids Study Focus with Parent Alerts`
 
-**Summary / short description** (from the package, 123 characters):
-> Goal-first study sessions: warns on Shorts & games, sends parents Telegram alerts with Allow/Block, rewards finished goals.
+**Summary / short description** (from the package, 116 characters):
+> Goal-first study sessions that count only real study time, warn on Shorts & games, and send parents Telegram alerts.
 
 **Category:** Chrome Web Store → *Productivity › Education* (Edge → *Education*)
 
@@ -30,7 +30,9 @@ StudySentry helps kids finish what they sat down to study — and keeps parents 
 Kids get distracted by YouTube Shorts, games and endless scrolling the moment they open a study video. StudySentry puts a clear goal first, gently interrupts distractions, and lets a parent decide what's allowed — with Telegram alerts and one-tap buttons.
 
 HOW IT WORKS
-• Goal first: every time the browser opens, your child writes a specific goal ("Finish Science ch 6, Q1–Q10") and picks how long.
+• Goal first: every time the browser opens, your child picks a ready-made goal idea for the subject and fills in the blanks ("Maths – Chapter 6, questions 1 to 10"), or writes one. Random letters and off-topic goals are refused.
+• Real study time only: the timer runs while a study video is playing in a visible tab or your child is working on a study page, and pauses otherwise. Walk away with a video playing and a "Still studying?" check stops the timer and tells you.
+• Adjustable time: not sure how long the video is? Your child can change the session time a few times (within your limits) — you're told on Telegram and can undo it.
 • Live timer: a small countdown floats on every page, and the toolbar icon shows minutes left.
 • Study sites work normally: YouTube videos, Google, Wikipedia, Khan Academy, NCERT and any sites you add.
 • Distractions get a reminder: YouTube Shorts, Playables games, Trending, game or meme searches and off-topic sites show a full-screen reminder of the goal and pause the video. Ignored, the page is blocked after a countdown.
@@ -40,7 +42,8 @@ HOW IT WORKS
 
 MOTIVATION THAT WORKS
 • Points for study minutes, finished goals and distraction-free sessions, plus streaks, levels and badges.
-• Finish a goal, spin for a random reward from your list — free time, "go outside and play", a snack, bonus points. You confirm on Telegram before it's given.
+• Finish a goal, spin for a random reward from your list — free time, "go outside and play", a snack, bonus points. You confirm on Telegram before it's given; "not finished yet" means no points.
+• On Windows, an optional helper shares points between Chrome, Edge and Brave on the same PC.
 • Optional pocket-money value for points, with a simple "redeem" button for parents.
 
 STUDY SMARTER
@@ -82,7 +85,7 @@ StudySentry is not affiliated with YouTube, Google or Telegram.
 
 **Single purpose description**
 ```
-StudySentry helps a parent keep their child focused during self-set study sessions: it asks for a study goal, warns about and blocks distracting pages (such as YouTube Shorts and games) during the session, lets the parent allow or block pages via their own Telegram bot, and motivates the child with points, rewards and a spaced-repetition study planner.
+StudySentry helps a parent keep their child focused during self-set study sessions: it asks for a study goal, counts only real study time, warns about and blocks distracting pages (such as YouTube Shorts and games) during the session, lets the parent allow or block pages via their own Telegram bot, and motivates the child with points, rewards and a spaced-repetition study planner.
 ```
 
 **Permission justifications**
@@ -97,11 +100,19 @@ Reads the address of the active tab to decide whether it is on the study list, r
 ```
 - `alarms`
 ```
-Ends the study session when its timer runs out, updates the minutes-left badge on the toolbar icon every minute, and periodically checks the parent's Telegram bot for Allow/Block button taps.
+Ends the study session when its study time is reached (or closes it after a long time with no study), updates the minutes-left badge on the toolbar icon every minute, periodically checks the parent's Telegram bot for Allow/Block button taps, and refreshes the optional points sharing between browsers.
+```
+- `idle`
+```
+Checks whether the computer is in use, idle or locked during a study session, so the study timer only counts real study time and the child can be asked "Still studying?" when a video plays with nobody at the computer. Only the idle/active/locked state is read; no keystrokes or input content.
+```
+- `nativeMessaging`
+```
+Optional: if the parent installs StudySentry's helper on Windows, the extension exchanges the child's points, streak, badges and goal history with it so that Chrome, Edge and Brave on the same computer show the same score. The helper only reads and writes one local file and makes no network connections. Nothing is sent if the helper isn't installed.
 ```
 - Host permission `<all_urls>`
 ```
-The child can open any website during a study session, so the content script must run on all http/https pages to show the goal timer, the distraction reminder and the "is this video for your goal?" check, and to read the page address and YouTube video titles. It is also used to call the Telegram Bot API (api.telegram.org) to deliver alerts to the parent's own bot. No page content other than the page/video title is read.
+The child can open any website during a study session, so the content script must run on all http/https pages to show the goal timer, the distraction reminder and the "is this video for your goal?" check, to read the page address and YouTube video titles, and to tell whether a study video is playing and when the page was last used (time of last mouse/keyboard input only — not what was typed) so only real study time counts. It is also used to call the Telegram Bot API (api.telegram.org) to deliver alerts to the parent's own bot. No page content other than the page/video title is read.
 ```
 
 **Remote code:** No, I am not using remote code.
@@ -109,7 +120,7 @@ The child can open any website during a study session, so the content script mus
 **Data usage — what the extension handles** (tick these):
 - ☑ **Personally identifiable information** — the child's first name/nickname entered by the parent (included in alerts)
 - ☑ **Web history** — addresses of pages opened during study sessions
-- ☑ **User activity** — searches typed into Google/YouTube, reasons the child types, session reports
+- ☑ **User activity** — searches typed into Google/YouTube, reasons the child types, session reports, whether a study video is playing and whether the mouse/keyboard was used recently (timing only)
 - ☑ **Website content** — titles of YouTube videos opened
 - ☐ Health, financial and payment information, authentication information, personal communications, location — not handled
 
@@ -130,5 +141,5 @@ Same package and texts. Edge asks for: description (use the detailed description
 
 1. **Push the repo and make it public** (or host `PRIVACY.md` anywhere public) so the privacy policy URL opens without signing in. If you want the code private, put the privacy policy on a public page instead (e.g. GitHub Pages or a Google Site) and use that URL.
 2. **Chrome Web Store developer account:** one-time registration fee (I believe US$5 — check the current amount on the registration page) and identity/contact verification.
-3. Upload `StudySentry-1.4.0.zip`, fill in the Store listing and Privacy practices tabs from this file, set **Visibility** (Public, or Unlisted if only you will install it).
+3. Upload `StudySentry-1.5.0.zip`, fill in the Store listing and Privacy practices tabs from this file, set **Visibility** (Public, or Unlisted if only you will install it).
 4. Review usually takes a few days; extensions that use `<all_urls>` and send browsing data can get an in-depth review and may take longer.

@@ -22,7 +22,8 @@
       <p class="sub" style="margin-bottom:8px">StudySentry is a parental study tool. While a study session is running it reads the <b>addresses (URLs) of the pages
         your child opens, the titles of YouTube videos, and Google/YouTube search terms</b>, so it can warn about distractions and keep a session report.</p>
       <ul style="margin:0 0 8px 18px;padding:0;color:#334155;font-size:14px;line-height:1.5">
-        <li>This information is stored <b>only in this browser</b>.</li>
+        <li>To count only real study time it also checks, every few seconds, whether a study video is playing, whether the study tab is visible, and whether the computer is being used (keyboard/mouse activity — <b>never what is typed</b>).</li>
+        <li>This information is stored <b>only in this browser</b>. If you install the optional points-sharing helper, only the points, streak, badges and goal history are copied to one file on this laptop so Chrome, Edge and Brave show the same score.</li>
         <li>If you connect Telegram, links he opens, video titles, searches, session summaries and his reasons are <b>sent to your own Telegram bot chat</b> (over HTTPS). Nothing is sent anywhere else — StudySentry has no servers and no analytics.</li>
         <li>Your child sees a notice on the goal page that you receive these alerts.</li>
         <li>You can stop it at any time by removing the extension, which deletes its stored data.</li>
@@ -93,6 +94,46 @@
     </div>
 
     <div class="card">
+      <h2>Study timer ⏱</h2>
+      <p class="sub" style="margin-bottom:0">The timer only counts while a study video is playing in a visible tab, or while he is using a study page.
+        If the keyboard and mouse are untouched for a while, he is asked "Still studying?". If nobody answers within a minute, the time since then is taken off, the video is paused and you get a Telegram message.</p>
+      <div class="row">
+        <div><label for="presenceVideoMinutes">Ask "Still studying?" during a video after</label>
+          <select id="presenceVideoMinutes"><option value="3">3 min idle</option><option value="5">5 min idle</option><option value="8">8 min idle</option><option value="10">10 min idle</option><option value="15">15 min idle</option></select></div>
+        <div><label for="presenceReadMinutes">…and on a reading page after</label>
+          <select id="presenceReadMinutes"><option value="2">2 min idle</option><option value="3">3 min idle</option><option value="5">5 min idle</option><option value="8">8 min idle</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="maxSessionMinutes">Longest session he can set</label>
+          <select id="maxSessionMinutes"><option value="60">60 min</option><option value="90">90 min</option><option value="120">2 hours</option><option value="150">2½ hours</option><option value="180">3 hours</option></select></div>
+        <div><label for="maxTimeChanges">Time changes allowed per session</label>
+          <select id="maxTimeChanges"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option></select></div>
+      </div>
+      <label for="idleEndMinutes">End a session by itself when no study time has been counted for</label>
+      <select id="idleEndMinutes"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select>
+      <p class="hint">Every time change is sent to you on Telegram with an Undo button.</p>
+    </div>
+
+    <div class="card">
+      <h2>Goal ideas ✨</h2>
+      <p class="sub" style="margin-bottom:0">These appear as ready-made goals he can pick and fill in. Use <code>___</code> for blanks he must fill and <code>{subject}</code> for the subject he picked.
+        Start a line with a subject and a bar to show it only for that subject, e.g. <code>Maths | Solve ___ problems from Exercise ___</code>. Goals that look like random letters are refused.</p>
+      <label for="goalTemplates">One idea per line</label>
+      <textarea id="goalTemplates" style="min-height:180px"></textarea>
+      <div class="actions" style="margin-top:6px"><button id="tplResetBtn" class="ghost">Restore the default ideas</button></div>
+    </div>
+
+    <div class="card">
+      <h2>Share points across browsers 🔗</h2>
+      <p class="sub" style="margin-bottom:0">Chrome, Edge and Brave keep separate data. To show the same points, streak and history in all of them, install the small helper from the <code>windows</code> folder
+        (run <code>install-sync.ps1</code> once in PowerShell). Use the <b>same parent PIN</b> in every browser — it protects the shared file against editing.</p>
+      <label class="check"><input type="checkbox" id="sharedSync"> Share points with the other browsers on this laptop</label>
+      <p class="hint">This browser's extension ID (the installer finds it by itself, but you can pass it with <code>-ExtensionIds</code>): <code id="extId"></code></p>
+      <p id="syncState" class="msg"></p>
+      <div class="actions" style="margin-top:6px"><button id="syncBtn" class="ghost">Sync now</button></div>
+    </div>
+
+    <div class="card">
       <h2>Rewards &amp; points 🎁</h2>
       <p class="sub" style="margin-bottom:0">When he finishes a goal he spins for one random reward from this list (never the same one twice in a row).
         Start a line with e.g. <code>15 min free time</code> to unlock free browsing for that long, or <code>Bonus +25 points</code> for extra points.
@@ -132,6 +173,7 @@
   </div>
 
 </div>
+<script src="goals.js"></script>
 <script src="options.js"></script>
 </body>
 </html>

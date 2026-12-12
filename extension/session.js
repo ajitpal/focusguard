@@ -5,6 +5,60 @@ const send = msg => new Promise(r => chrome.runtime.sendMessage(msg, x => { void
 let selected = null;
 let progressData = null;
 let splitDecided = false;
+let rejectedGoals = 0;
+let usedTemplate = '';
+let lastAutoFill = '';
+let maxTimeChanges = 0;
+
+// ---------- goal templates ----------
+async function loadTemplates() {
+  const r = await send({ type: 'getTemplates', subject: $('subject').value });
+  maxTimeChanges = r.maxTimeChanges || 0;
+  if (r.maxMinutes) {
+    [...$('minutes').options].forEach(o => { o.disabled = Number(o.value) > r.maxMinutes; });
+    if ($('minutes').selectedOptions[0] && $('minutes').selectedOptions[0].disabled) $('minutes').value = '45';
+  }
+  if (!maxTimeChanges) $('timeHint').textContent = '⏱ The timer only counts real study time (a study video playing, or you working on a study page).';
+  const list = (r.templates || []).slice(0, 8);
+  const box = $('templates');
+  box.innerHTML = '';
+  $('tplBox').classList.toggle('hidden', !list.length);
+  for (const t of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t.text;
+    if (t.specific) b.className = 'mine';
+    b.onclick = () => useTemplate(t.text);
+    box.append(b);
+  }
+  // An empty goal box gets the first idea for this subject, so he only fills the blanks
+  const g = $('goal');
+  if (list.length && !g.disabled && (!g.value.trim() || g.value === lastAutoFill)) {
+    g.value = list[0].text;
+    lastAutoFill = g.value;
+    usedTemplate = list[0].text;
+  }
+}
+
+function useTemplate(text) {
+  const g = $('goal');
+  g.value = text;
+  usedTemplate = text;
+  lastAutoFill = '';
+  g.focus();
+  const i = text.indexOf('___');
+  if (i >= 0) g.setSelectionRange(i, i + 3);
+}
+
+// Tab jumps to the next ___ blank
+$('goal').addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.shiftKey) return;
+  const g = $('goal');
+  const i = g.value.indexOf('___');
+  if (i >= 0) { e.preventDefault(); g.setSelectionRange(i, i + 3); }
+});
+$('goal').addEventListener('input', () => { lastAutoFill = ''; });
+$('subject').addEventListener('change', loadTemplates);
 
 function show(view) {
   $('startView').classList.toggle('hidden', view !== 'start');
@@ -71,8 +125,14 @@ function looksBig(goal, minutes) {
 
 async function startNormal(goal) {
   const extraSites = $('extra').value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
-  const r = await send({ type: 'startSession', goal, subject: $('subject').value, minutes: $('minutes').value, extraSites, returnUrl: params.get('return') || '' });
-  if (!r.ok) { $('startMsg').className = 'msg err'; $('startMsg').textContent = 'Could not start: ' + (r.error || 'unknown error'); return; }
+  const r = await send({ type: 'startSession', goal, subject: $('subject').value, minutes: $('minutes').value, extraSites,
+    template: usedTemplate, rejectedGoals, returnUrl: params.get('return') || '' });
+  if (!r.ok) {
+    $('startMsg').className = 'msg err';
+    $('startMsg').textContent = r.reason ? r.error : 'Could not start: ' + (r.error || 'unknown error');
+    if (r.reason) rejectedGoals++;
+    return;
+  }
   $('startMsg').className = 'msg ok';
   $('startMsg').textContent = 'Session started. Good luck! 🚀';
   setTimeout(() => goBack(r), 600);
@@ -82,9 +142,14 @@ $('startBtn').addEventListener('click', async () => {
   const goal = $('goal').value.trim();
   const msg = $('startMsg');
   msg.className = 'msg err';
-  if (goal.length < 12 || goal.split(/\s+/).length < 3) {
-    msg.textContent = 'Please write a clear goal (at least a few words — what exactly will you finish?).';
-    $('goal').focus();
+  const chk = await send({ type: 'checkGoal', goal });
+  if (chk && chk.ok === false) {
+    msg.textContent = chk.message;
+    rejectedGoals++;
+    const g = $('goal');
+    g.focus();
+    const i = g.value.indexOf('___');
+    if (i >= 0) g.setSelectionRange(i, i + 3);
     return;
   }
   if (!splitDecided && looksBig(goal, Number($('minutes').value))) {
@@ -157,8 +222,8 @@ async function showOutcome(state, info) {
   }
   if (state === 'rejected') {
     $('wheelBox').textContent = '🙂 Not this time';
-    set('rewardText', 'Your parent says the goal isn\'t finished yet. Finish it next session to win the reward!');
-    set('pointsText', `+${info.points} points for studying · balance ${info.balance}`);
+    set('rewardText', 'Your parent says the goal isn\'t finished yet, so this session doesn\'t count. Finish it next session to win the reward!');
+    set('pointsText', `No points this time · balance ${info.balance}`);
     return;
   }
   // granted
@@ -183,7 +248,7 @@ $('reportBtn').addEventListener('click', async () => {
 });
 
 $('freeBtn').onclick = () => { location.href = 'https://www.youtube.com/'; };
-$('nextBtn').onclick = () => { clearInterval(pollTimer); $('goal').value = ''; show('start'); loadProgress(); };
+$('nextBtn').onclick = () => { clearInterval(pollTimer); $('goal').value = ''; rejectedGoals = 0; usedTemplate = ''; show('start'); loadProgress(); loadTemplates(); };
 
 $('unlockBtn').addEventListener('click', async () => {
   const r = await send({ type: 'parentUnlock', pin: $('pin').value, minutes: $('unlockMin').value });
@@ -207,7 +272,7 @@ $('unlockBtn').addEventListener('click', async () => {
   const s = st.session;
   if (st.childName && st.childName !== 'Student') $('hello').textContent = `Hi ${st.childName}! What will you study now? 📚`;
 
-  const running = s && s.active && s.endsAt > Date.now();
+  const running = !!st.running;
   if (params.get('mode') === 'end' && s && !running) {
     $('endGoal').textContent = s.goal || '';
     if (s.endedEarly) $('endTitle').textContent = 'Session ended early';
@@ -220,6 +285,8 @@ $('unlockBtn').addEventListener('click', async () => {
     $('goal').value = s.goal;
     ['goal', 'subject', 'minutes', 'extra', 'startBtn'].forEach(id => $(id).disabled = true);
     $('startMsg').className = 'msg ok';
-    $('startMsg').textContent = `A session is already running — ${Math.round((s.endsAt - Date.now()) / 60000)} min left. Keep going!`;
+    $('startMsg').textContent = `A session is already running — ${Math.ceil(((st.study && st.study.remainingMs) || 0) / 60000)} min of study left. Keep going!`;
+    return;
   }
+  loadTemplates();
 })();

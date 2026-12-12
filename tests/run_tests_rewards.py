@@ -1,4 +1,4 @@
-"""FocusGuard v1.4 tests: goal timer, points, random rewards, streaks, exam planner, spaced repetition."""
+"""StudySentry tests (1.4 features, updated for 1.5): goal timer, points, random rewards, streaks, exam planner, spaced repetition."""
 import sys, time, json, os, shutil, traceback
 from playwright.sync_api import sync_playwright
 from harness import TG, start_tg, Browser
@@ -46,8 +46,11 @@ with sync_playwright() as pw:
     def storage():
         return b.storage()
     def end_session_soon(ms=1500):
-        bg(f"""async () => {{ const {{session}} = await chrome.storage.local.get('session');
+        # 1.5: the session ends when enough real study time is counted, so mark the time as studied
+        bg(f"""async () => {{ const {{session, activity}} = await chrome.storage.local.get(['session', 'activity']);
                 session.endsAt = Date.now() + {ms}; await chrome.storage.local.set({{session}});
+                if (activity && activity.sessionStart === session.startedAt) {{
+                  activity.activeMs = session.minutes * 60000; await chrome.storage.local.set({{activity}}); }}
                 chrome.alarms.create('sessionEnd', {{when: Date.now() + {ms}}}); }}""")
         wait(lambda: not storage()['session']['active'], 40, 0.5)
     def report(result, note=''):
@@ -123,7 +126,10 @@ with sync_playwright() as pw:
         TG.tap(did, 'x')
         shown = wait(lambda: 'Not this time' in p.inner_text('#wheelBox'), 10)
         gained = storage()['progress']['points'] - pts0
-        record('T5', 'Parent taps "Not finished yet" → no reward, only study-time points', bool(shown) and 0 <= gained <= 20 and storage().get('unlockUntil', 0) < time.time() * 1000, f'+{gained} points')
+        last = storage()['progress']['history'][-1]
+        record('T5', 'Parent taps "Not finished yet" → no reward, no points, its minutes don\'t count (1.5)',
+               bool(shown) and gained == 0 and last.get('result') == 'rejected' and last.get('minutes') == 0 and storage().get('unlockUntil', 0) < time.time() * 1000,
+               f'+{gained} points, history={last.get("result")}/{last.get("minutes")} min')
     except Exception:
         record('T5', 'reject', False, traceback.format_exc(limit=1))
 

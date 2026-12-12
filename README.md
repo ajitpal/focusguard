@@ -4,6 +4,15 @@
 
 > **After updating from an older copy:** open **Parent settings**, read the new data notice, tick "I agree" and **Save**. StudySentry stays switched off until a parent agrees.
 
+## What's new in 1.5 (from your son's feedback)
+
+- **He can change the time during a session.** He often doesn't know how long a video is until he finds it. The floating timer and the toolbar popup now have −5 / +5 / +10 / +15 buttons, and on a YouTube video a **"Fit this video"** button sets the time to what's left of the video. Limits (Parent settings → *Study timer*): at most 3 changes per session and at most 2 hours in total, and he can't go below the time he has already studied. **Every change is sent to you on Telegram with an ↩️ Undo button.**
+- **The timer only counts real study.** Time counts while a study video is actually *playing* in a tab he can see, or while he is using a study page (scrolling, typing, clicking). It pauses when the video is paused, the tab is hidden or minimised, a warning is on screen, a non-study page is open, or the PC is locked. The timer turns grey and says why (for example "Paused — video stopped").
+- **"Play a video and walk away" is caught.** If nobody touches the mouse or keyboard for 5 minutes during a video (3 minutes on a reading page), he's asked **"Still studying?"**. If nobody taps "I'm here" within a minute, the time since he was last seen is taken off, the video is paused, and you get a Telegram message. If no study is counted for 30 minutes, the session closes by itself. All these numbers are in Parent settings.
+- **"Not finished yet" now means no points.** When you tap ❌ *Not finished yet*, he gets **0 points**, and the session's minutes no longer count in his history. (Before, he still got the study-time points.) Also, if you **block** a video or site he was on, the minutes he spent on it are taken off the session's study time.
+- **Points are shared across Chrome, Edge and Brave** on the same laptop, once you install a small helper (see *Share points across browsers* below). Use the same parent PIN in every browser.
+- **Goal ideas instead of random words.** The goal page offers ready-made goals for the chosen subject, such as *"Maths – practice exercises: Chapter ___, questions ___ to ___"*. He taps one and fills in the blanks. Goals that look like keyboard-mashing ("asdf jkl"), repeated words, or that have nothing to do with studying are refused. You get told how many goals were refused before the one he started with. You can edit the list in Parent settings → *Goal ideas*.
+
 FocusGuard is a browser extension for Chrome, Edge and Brave. Here is what your son sees:
 
 1. **Every time a browser opens, he sets a goal first.** He can't browse until he writes what he'll finish (for example "Science Ch 4 exercise Q1–Q10"), picks the subject, and chooses how long (20 min to 2 hours).
@@ -15,7 +24,7 @@ FocusGuard is a browser extension for Chrome, Edge and Brave. Here is what your 
    - If nobody decides, the page is blocked when the countdown ends. Your message then says so, and you can still tap Allow later.
    - He can also tap **Back to studying**, or write a reason ("I need this for study"). His first 2 reasons each session open the page right away, and you get the reason with the same buttons, so you can still Block it. After that, his reason only *asks* you, and the page stays closed until you tap Allow. You can change the number in settings, or set it to "Never".
 4. **YouTube video check.** If a video's title has nothing to do with his goal, he's asked: *"Is this video for your goal?"* Every video title he opens goes into your report.
-5. **When time runs out,** you get a Telegram summary: goal, minutes planned vs. actual, number of distractions, sites he asked for, and the list of YouTube videos. He also reports how it went (Finished / Partly / Not yet), and you get that too.
+5. **When the study time is done,** you get a Telegram summary: goal, real study minutes vs. clock time, how long the timer was paused, any "Still studying?" checks he missed, time changes, number of distractions, sites he asked for, and the list of YouTube videos. He also reports how it went (Finished / Partly / Not yet), and you get that too.
 6. **Shorts and Playables are hidden** on YouTube's home page and sidebar, so there's less to tempt him.
 7. **Game and fun searches are caught too.** A Google or YouTube search like "snake game", "minecraft funny" or "memes" gets the same warning. Normal study searches aren't interrupted. You can edit the word list in settings.
 8. **YouTube's embed player is closed as a loophole.** Opening a video through `youtube.com/embed/...` turns it into a normal YouTube page, so all the checks apply.
@@ -28,7 +37,7 @@ You can unlock free browsing at any time (for 15 min to 2 hours) with your PIN. 
 
 ### Motivation: timer, points, rewards and study planning
 
-- **Live timer.** A small countdown floats in the corner of every page ("⏱ 23:41 left"). Click it to see the goal, his points and his streak. The toolbar icon also shows minutes left.
+- **Live timer.** A small countdown floats in the corner of every page ("⏱ 23:41 left"). It only runs while he is studying (see *What's new in 1.5*) and turns grey with the reason when it's paused. Click it to see the goal, his points and his streak, and to change the time. The toolbar icon also shows minutes left (blue while counting, grey while paused).
 - **Points.** He gets points for:
   - +1 per minute studied
   - +50 for finishing the goal (+20 if partly)
@@ -38,7 +47,7 @@ You can unlock free browsing at any time (for 15 min to 2 hours) with your PIN. 
   - −5 for each page that had to be blocked
 
   He also gets **levels** (Starter → Learner → Focused → …) and **badges** (first goal, 3- and 7-day streaks, zero-distraction session…). Everything shows on his **My progress** page.
-- **Random reward.** When he taps "Finished", a reward wheel spins and picks one reward from your list, never the same one twice in a row. Examples: "15 min free time", "Go outside and play for 20 minutes", "Ask for your favourite snack", "Bonus +25 points". **You confirm on Telegram** ("Yes, give the reward" / "Not finished yet") before he gets it. That way "Finished" can't just be a shortcut to free time. Free-time rewards unlock browsing for that long, with a green "🎉 Free time" timer, and then the goal page comes back.
+- **Random reward.** When he taps "Finished", a reward wheel spins and picks one reward from your list, never the same one twice in a row. Examples: "15 min free time", "Go outside and play for 20 minutes", "Ask for your favourite snack", "Bonus +25 points". **You confirm on Telegram** ("Yes, give the reward" / "Not finished yet") before he gets it. "Not finished yet" gives no points at all. That way "Finished" can't just be a shortcut to free time. Free-time rewards unlock browsing for that long, with a green "🎉 Free time" timer, and then the goal page comes back.
 - **Pocket money (optional).** Set how much 100 points are worth in Parent settings. His balance then shows in ₹. When you pay out, use **Redeem** in Parent settings.
 - **Plan for an exam.** He enters the exam date and his topics, sized Small / Medium / Large. FocusGuard then:
   - splits big topics into 2–3 sessions (read & notes → practice → self-test)
@@ -74,7 +83,29 @@ The settings page opens on its own after the first install. Fill it in:
 - Paste the bot token → **Find my chat** → **Save settings** → **Send test message**. A message should arrive on your phone.
 - Check the list of allowed websites and add his school or coaching sites.
 
-Each browser keeps its own settings, so repeat the setup in Edge and Brave.
+Each browser keeps its own settings, so repeat the setup in Edge and Brave. **Use the same parent PIN in all three** (points sharing needs it).
+
+### Updating from an older version
+
+Replace the files in the `extension` folder with the new ones (or pull the new version with git), then on each browser's extensions page press the **↻ reload** button on the StudySentry card. Settings, points and history are kept. Version 1.5 adds two permissions, `idle` (is the PC in use?) and `nativeMessaging` (talk to the points-sharing helper). As far as I know neither shows a warning, but if a browser asks, accept it.
+
+### Share points across browsers (optional, 2 minutes)
+
+Chrome, Edge and Brave each keep their own data, so without this he has three separate scores. The helper in the `windows` folder keeps one small file on the laptop (`%LOCALAPPDATA%\StudySentry\shared.json`) that all three browsers read and write.
+
+1. Sign in to **your son's Windows account** (the helper is installed per Windows user).
+2. Open PowerShell (no admin needed) and run:
+   ```powershell
+   cd C:\Projects\Study-profile\FocusGuard\windows
+   Set-ExecutionPolicy -Scope Process Bypass
+   .\install-sync.ps1
+   ```
+   It finds StudySentry in each browser by itself and tests the helper. If it can't find it, copy the extension ID from Parent settings → *Share points across browsers* in each browser and run `.\install-sync.ps1 -ExtensionIds <id1>,<id2>`.
+3. Reload StudySentry in each browser and press **Sync now** in Parent settings. The status line should say "Working".
+
+`.\install-sync.ps1 -Test` checks the helper; `.\install-sync.ps1 -Uninstall` removes it. The helper only reads and writes that one file and never uses the internet. The shared data is signed with your parent PIN, so if someone edits the file by hand, StudySentry ignores the edit and tells you on Telegram. If the helper stops working (for example someone removes it), points still count in each browser and you get one Telegram message a day.
+
+If the IDs change (for example you move the `extension` folder or install from the Web Store), run the installer again.
 
 Also pin the extension to the toolbar (puzzle-piece icon → pin). That way he can see the time left.
 
@@ -134,9 +165,18 @@ You can see and undo your blocks under **Blocked links** in Parent settings, wit
 
 ## Tested scenarios
 
-The `tests` folder holds an automated test. It runs the extension in a real Chromium browser, with fake versions of YouTube, Google and Telegram, and plays both your son (including trying to get around it) and you tapping Allow/Block. All 87 checks pass (`run_tests.py` for blocking and alerts, `run_tests_rewards.py` for the timer, rewards and planner). If you want to run it yourself: `pip install playwright`, then `python -m playwright install chromium`, then run `sh prepare.sh` and `python run_tests.py` (and `python run_tests_rewards.py`) from the `tests` folder. It runs on Linux or WSL; I haven't checked it on plain Windows.
+The `tests` folder holds two kinds of automated test:
+
+- **`node tests/unit_tests.js`** runs the real background code with a fake browser and a fake helper shared by "Chrome", "Edge" and "Brave". It checks the goal ideas and random-text check, real-study-time counting, "Still studying?", time changes and Undo, "Not finished yet" giving 0 points, blocked-video minutes being removed, and points sharing (including two browsers earning points at once, a hand-edited file and a removed helper). Needs only Node.js.
+- **Browser tests** run the extension in a real Chromium browser, with fake versions of YouTube, Google and Telegram, and play both your son (including trying to get around it) and you tapping the buttons: `run_tests.py` (blocking and alerts), `run_tests_rewards.py` (timer, rewards, planner) and `run_tests_15.py` (the 1.5 features). To run them: `pip install playwright`, then `python -m playwright install chromium`, then `sh prepare.sh` and the `python run_tests*.py` files from the `tests` folder. They run on Linux or WSL; I haven't checked them on plain Windows.
+
+The Windows helper (`windows\studysentry-host.ps1`, `install-sync.ps1`) can only be tested on Windows: `install-sync.ps1 -Test` does that.
 
 ## Limitations
+
+- **What the study timer can't tell:** it knows a study video is playing in a visible tab and whether the mouse or keyboard was used, but not whether he is actually *looking*. A mouse jiggler, a weight on a key or someone else moving the mouse would look like him. Audio playing in a hidden tab doesn't count (by design), and counting is accurate to about 5 seconds. The "Still studying?" check, the Telegram alerts and the video list in your summary are the backstop.
+- **Points sharing** only works after the helper is installed in his Windows account, and all browsers must use the same parent PIN. With administrator rights he could remove the helper (you'd get a daily Telegram message) or, with real effort, read the PIN hash from the browser's files and fake the shared file. Making his account a Standard user (Step 3) closes most of this.
+- **The goal check** catches keyboard-mashing, repeated words and goals with no study words, but a determined child can still type a real-sounding goal he doesn't mean. Your "Yes, give the reward / Not finished yet" tap is the real check.
 
 - YouTube changes its page design often. If Shorts start showing again on the home page, the hiding rules in `youtube.css` need updating. Opening a Short is still caught either way, because that check uses the web address.
 - The "is this video for your goal?" check matches keywords between the title and his goal. It's a nudge, not a judge. The video list in your summary is the real check.

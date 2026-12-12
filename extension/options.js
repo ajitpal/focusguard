@@ -82,6 +82,16 @@ async function openForm() {
   loadBalance();
   showTgStatus(r.tgStatus);
   $('allowlist').value = (s.allowlist || []).join('\n');
+  const pick = (id, v, d) => { const e = $(id); e.value = String(v ?? d); if (e.value === '') { const o = document.createElement('option'); o.value = o.textContent = String(v); e.append(o); e.value = String(v); } };
+  pick('presenceVideoMinutes', s.presenceVideoMinutes, 5);
+  pick('presenceReadMinutes', s.presenceReadMinutes, 3);
+  pick('maxSessionMinutes', s.maxSessionMinutes, 120);
+  pick('maxTimeChanges', s.maxTimeChanges, 3);
+  pick('idleEndMinutes', s.idleEndMinutes, 30);
+  $('goalTemplates').value = (s.goalTemplates || []).join('\n');
+  $('sharedSync').checked = s.sharedSync !== false;
+  $('extId').textContent = chrome.runtime.id;
+  showSync();
   if (firstRun) {
     $('firstRunText').textContent = 'First, create a parent PIN (at least 4 digits). Keep it secret from your child.';
     $('pinHint').textContent = '(required)';
@@ -124,7 +134,14 @@ $('saveBtn').onclick = async () => {
     currency: $('currency').value.trim() || '₹',
     videoApproval: $('videoApproval').value,
     blockedPatterns: $('blockedPatterns').value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean),
-    allowlist: $('allowlist').value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean)
+    allowlist: $('allowlist').value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean),
+    presenceVideoMinutes: Number($('presenceVideoMinutes').value),
+    presenceReadMinutes: Number($('presenceReadMinutes').value),
+    maxSessionMinutes: Number($('maxSessionMinutes').value),
+    maxTimeChanges: Number($('maxTimeChanges').value),
+    idleEndMinutes: Number($('idleEndMinutes').value),
+    goalTemplates: $('goalTemplates').value.split('\n').map(x => x.trim()).filter(Boolean),
+    sharedSync: $('sharedSync').checked
   };
   const r = await send({ type: 'saveSettings', pin, newPin: p1 || '', settings, consent: $('consent').checked });
   if (!r.ok) { setMsg('saveMsg', r.error || 'Could not save'); return; }
@@ -166,5 +183,27 @@ $('redeemBtn').onclick = async () => {
 
 $('lockBtn').onclick = async () => { await send({ type: 'parentLock' }); setMsg('saveMsg', 'Free browsing cancelled.', true); };
 $('endBtn').onclick = async () => { await send({ type: 'endEarly' }); setMsg('saveMsg', 'Session ended (summary sent).', true); };
+
+async function showSync() {
+  const r = await send({ type: 'syncStatus' });
+  const m = $('syncState');
+  if (!r.enabled) { m.className = 'msg'; m.textContent = 'Sharing is switched off.'; return; }
+  if (r.ok) { m.className = 'msg ok'; m.textContent = `Working — last shared ${new Date(r.lastOkAt).toLocaleString()}.`; return; }
+  m.className = 'msg err';
+  m.textContent = r.everOk ? `Not working right now: ${r.lastError || 'helper not reachable'}.` : 'Not set up yet: install the helper with windows\\install-sync.ps1, then press "Sync now".';
+}
+
+$('syncBtn').onclick = async () => {
+  $('syncState').className = 'msg';
+  $('syncState').textContent = 'Syncing…';
+  await send({ type: 'syncNow', pin });
+  showSync();
+  loadBalance();
+};
+
+$('tplResetBtn').onclick = () => {
+  $('goalTemplates').value = DEFAULT_GOAL_TEMPLATES.join('\n');
+  setMsg('saveMsg', 'Default ideas restored — press "Save settings" to keep them.', true);
+};
 
 init();

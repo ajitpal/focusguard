@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "StudySentry — Kids Study Focus with Parent Alerts",
   "short_name": "StudySentry",
-  "version": "1.4.0",
-  "description": "Goal-first study sessions: warns on Shorts & games, sends parents Telegram alerts with Allow/Block, rewards finished goals.",
+  "version": "1.5.0",
+  "description": "Goal-first study sessions that count only real study time, warn on Shorts & games, and send parents Telegram alerts.",
   "homepage_url": "https://github.com/ajitpal/focusguard",
   "minimum_chrome_version": "116",
   "icons": {
@@ -15,7 +15,9 @@
   "permissions": [
     "storage",
     "tabs",
-    "alarms"
+    "alarms",
+    "idle",
+    "nativeMessaging"
   ],
   "host_permissions": [
     "<all_urls>"

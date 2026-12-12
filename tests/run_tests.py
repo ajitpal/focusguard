@@ -289,8 +289,11 @@ with sync_playwright() as pw:
 
     # S15 / S16 — session end
     try:
-        b.bg("""async () => { const {session} = await chrome.storage.local.get('session');
+        # 1.5: the session ends when enough real study time is counted
+        b.bg("""async () => { const {session, activity} = await chrome.storage.local.get(['session', 'activity']);
                  session.endsAt = Date.now() + 2000; await chrome.storage.local.set({session});
+                 if (activity && activity.sessionStart === session.startedAt) {
+                   activity.activeMs = session.minutes * 60000; await chrome.storage.local.set({activity}); }
                  chrome.alarms.create('sessionEnd', {when: Date.now() + 2000}); }""")
         summary = wait(lambda: next((m['text'] for m in TG.messages() if 'Session time over' in m['text']), None), 40, 0.5)
         record('S15', 'When time is up, parent gets a summary', bool(summary))

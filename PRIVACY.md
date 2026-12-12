@@ -1,6 +1,6 @@
 # StudySentry — Privacy Policy
 
-_Last updated: 7 December 2026_
+_Last updated: 12 December 2026 (version 1.5)_
 
 StudySentry ("the extension") is a browser extension that helps a parent or guardian keep a child focused during study sessions. This policy explains what information the extension handles, why, and where it goes.
 
@@ -19,6 +19,8 @@ While a study session is running (and only for the purposes below), the extensio
 | Search terms typed into Google or YouTube search | To catch game or entertainment searches and to show the parent what was searched |
 | The study goal, subject, duration, the child's own session report and any reason typed when asking for a page | To run the session, award points and rewards, and inform the parent |
 | Points, streaks, badges, study plans and reward history | To show progress and motivate the child |
+| Whether a study video or audio is playing, whether the study tab is visible and focused, how long ago the mouse or keyboard was used on the page, and the computer's idle/locked state (from the browser's `idle` API) | To count only real study time, to ask "Still studying?" when nobody seems to be at the computer, and to tell the parent about it. **What is typed is never read**; only the time of the last input is used |
+| Changes the child makes to the session length, and the goal idea (template) chosen | To let the child adjust the time within the parent's limits and to inform the parent |
 | Settings entered by the parent: child's first name or nickname, parent PIN (stored only as a SHA-256 hash), Telegram bot token and chat ID, allowed sites, blocked links, rewards | To configure the extension |
 
 The extension does **not** read page content (other than the titles of YouTube videos), form fields, passwords, messages, cookies or files.
@@ -27,9 +29,11 @@ The extension does **not** read page content (other than the titles of YouTube v
 
 Everything is stored **locally in the browser** using the browser's extension storage (`chrome.storage.local`). StudySentry has **no servers, no accounts, no analytics and no advertising**.
 
+**Optional points sharing between browsers on the same computer.** If the parent installs the optional helper from the `windows` folder, the extension copies the child's **points, streak, badges, levels and goal history** (not browsing history, URLs, video titles or searches) to one file on that computer, `%LOCALAPPDATA%\StudySentry\shared.json`, through the browser's native messaging feature. The other browsers on the same Windows account read the same file, so they show the same score. The helper is a small PowerShell script that only reads and writes that file and makes no network connections. The data in the file is signed with a key derived from the parent PIN so changes made outside StudySentry are detected. Removing the helper (`install-sync.ps1 -Uninstall -RemoveData`) deletes the file.
+
 ## When information leaves the browser
 
-Only if the parent connects Telegram in *Parent settings*. In that case the extension sends messages **directly from the browser to the Telegram Bot API (api.telegram.org) over HTTPS**, to the parent's own bot chat. These messages can contain: the child's name as entered by the parent, the study goal, links and domain names opened, video titles, search terms, reasons the child typed, session summaries, points and reward information. The extension also reads the parent's button taps (Allow, Block, Confirm reward) from the same bot.
+Only if the parent connects Telegram in *Parent settings*. In that case the extension sends messages **directly from the browser to the Telegram Bot API (api.telegram.org) over HTTPS**, to the parent's own bot chat. These messages can contain: the child's name as entered by the parent, the study goal, links and domain names opened, video titles, search terms, reasons the child typed, session summaries (including real study time and time paused), changes to the session length, missed "Still studying?" checks, points and reward information. The extension also reads the parent's button taps (Allow, Block, Confirm reward) from the same bot.
 
 Messages delivered to Telegram are then subject to [Telegram's privacy policy](https://telegram.org/privacy). The developer of StudySentry does not receive, see or store any of this information.
 
@@ -39,7 +43,7 @@ No information is sold, shared with third parties for any other purpose, used fo
 
 - Session data is kept in the browser until it is overwritten by later sessions (history is capped, e.g. the last 300 progress entries).
 - The parent can unblock links and redeem points in *Parent settings*.
-- **Removing the extension deletes all of its stored data** from the browser.
+- **Removing the extension deletes all of its stored data** from the browser. If the points-sharing helper was installed, its file is removed with `install-sync.ps1 -Uninstall -RemoveData`.
 - Messages already sent to Telegram can be deleted in Telegram by the parent.
 
 ## Children

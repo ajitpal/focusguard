@@ -25,6 +25,10 @@
 
     <label for="goal">My goal for this session <span class="hint">(be specific — e.g. "Finish Science Ch 4 exercise Q1–Q10")</span></label>
     <textarea id="goal" maxlength="200" placeholder="I will…"></textarea>
+    <div id="tplBox" class="tplbox hidden">
+      <div class="hint" style="margin:6px 0 4px">✨ Tap an idea, then fill in the ___ blanks:</div>
+      <div id="templates" class="tpls"></div>
+    </div>
 
     <div class="row">
       <div>
@@ -58,6 +62,7 @@
       </div>
     </div>
 
+    <p class="hint" id="timeHint" style="margin:10px 0 0">⏱ The timer only counts real study time (a study video playing, or you working on a study page). Not sure how long the video is? Pick a time now and change it later from the timer.</p>
     <div class="actions"><button id="startBtn" class="primary">Start studying ▶</button></div>
     <div id="startMsg" class="msg"></div>
     <div id="tip" class="tip hidden"></div>

@@ -9,6 +9,11 @@
   let countdownTimer = null;
   let lastVideoId = null;
   let lastSentTitle = '';
+  let lastInput = Date.now();
+
+  // Mouse / keyboard on this page (the background also uses the system-wide idle state).
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(t =>
+    window.addEventListener(t, () => { lastInput = Date.now(); }, { capture: true, passive: true }));
 
   function send(msg) {
     return new Promise(resolve => {
@@ -226,8 +231,20 @@
 
   function cap(t) { t = t || ''; return t.charAt(0).toUpperCase() + t.slice(1); }
 
-  // ---------- floating timer: time left for the goal (or free time) ----------
+  // ---------- floating timer: real study time left (or free time) ----------
+  // The study timer only runs while time is counted (video playing / he is active on a study page).
   let timerHost = null, timerText = null, timerGoal = null, timerState = null, timerOpen = false;
+  let timerSub = null, timerCtl = null, timerNote = null, fitBtn = null;
+
+  function mediaPlaying() {
+    return [...document.querySelectorAll('video, audio')].some(m => !m.paused && !m.ended && m.readyState > 2);
+  }
+  function youtubeVideo() {
+    if (!/(^|\.)youtube\.com$/.test(location.hostname) || location.pathname !== '/watch') return null;
+    const v = document.querySelector('video');
+    if (!v || !isFinite(v.duration) || v.duration <= 0) return null;
+    return v;
+  }
 
   function buildTimer() {
     timerHost = document.createElement('div');
@@ -240,19 +257,65 @@
               font-size: 14px; cursor: pointer; max-width: 340px; user-select: none; opacity: .93; }
       .pill.free { background: #15803d; }
       .pill.low { background: #b45309; }
+      .pill.paused { background: #475569; }
       .time { font-weight: 700; font-variant-numeric: tabular-nums; }
-      .goal { display: none; margin-top: 6px; font-size: 12.5px; line-height: 1.35; white-space: pre-line; opacity: .95; }
-      .open .goal { display: block; }
-      .pill.open { border-radius: 14px; }`;
+      .sub { display: block; font-size: 12px; opacity: .9; margin-top: 2px; }
+      .sub:empty { display: none; }
+      .goal, .ctl { display: none; margin-top: 6px; font-size: 12.5px; line-height: 1.35; white-space: pre-line; opacity: .95; }
+      .open .goal, .open .ctl { display: block; }
+      .pill.open { border-radius: 14px; }
+      .ctl button { font: inherit; font-size: 12.5px; border: 0; border-radius: 8px; padding: 5px 9px; margin: 4px 4px 0 0; cursor: pointer;
+                    background: rgba(255,255,255,.18); color: #fff; }
+      .ctl button:hover { background: rgba(255,255,255,.3); }
+      .ctl button.fit { background: #fbbf24; color: #1e293b; font-weight: 600; }
+      .note { display: block; margin-top: 4px; font-size: 12px; }`;
     const pill = document.createElement('div');
     pill.className = 'pill';
     timerText = document.createElement('span');
+    timerSub = document.createElement('span');
+    timerSub.className = 'sub';
     timerGoal = document.createElement('div');
     timerGoal.className = 'goal';
-    pill.append(timerText, timerGoal);
+    timerCtl = document.createElement('div');
+    timerCtl.className = 'ctl';
+    const label = document.createElement('div');
+    label.textContent = 'Change the time:';
+    timerCtl.append(label);
+    for (const d of [-5, 5, 10, 15]) {
+      const b = document.createElement('button');
+      b.textContent = (d > 0 ? '+' : '−') + Math.abs(d) + ' min';
+      b.dataset.delta = String(d);
+      b.addEventListener('click', e => { e.stopPropagation(); askChange({ delta: d }); });
+      timerCtl.append(b);
+    }
+    fitBtn = document.createElement('button');
+    fitBtn.className = 'fit';
+    fitBtn.style.display = 'none';
+    fitBtn.addEventListener('click', e => { e.stopPropagation(); if (fitBtn._minutes) askChange({ minutes: fitBtn._minutes, reason: fitBtn._reason }); });
+    timerCtl.append(fitBtn);
+    timerNote = document.createElement('span');
+    timerNote.className = 'note';
+    timerCtl.append(timerNote);
+    pill.append(timerText, timerSub, timerGoal, timerCtl);
     pill.addEventListener('click', () => { timerOpen = !timerOpen; pill.classList.toggle('open', timerOpen); });
     root.append(style, pill);
     timerHost._pill = pill;
+  }
+
+  async function askChange(change) {
+    timerNote.textContent = '…';
+    const r = await send({ type: 'changeTime', ...change });
+    if (!r) { timerNote.textContent = ''; return; }
+    if (!r.ok) { timerNote.textContent = '⚠ ' + (r.error || 'Could not change the time'); return; }
+    applyStudy(r);
+    timerNote.textContent = `✔ Now ${r.minutes} min · ${r.changesLeft} change(s) left · your parent was told`;
+  }
+
+  function applyStudy(st, extra) {
+    timerState = { kind: 'study', remaining: st.remainingMs, counting: !!st.counting, at: Date.now(),
+      minutes: st.minutes, countedMs: st.countedMs, pausedText: st.pausedText || '', changesLeft: st.changesLeft, maxMinutes: st.maxMinutes,
+      ...(timerState && timerState.kind === 'study' ? { goal: timerState.goal, points: timerState.points, streak: timerState.streak } : {}),
+      ...(extra || {}) };
   }
 
   async function refreshTimerState() {
@@ -260,8 +323,8 @@
     if (!st) return;
     const now = Date.now();
     const had = timerState;
-    if (st.session && st.session.active && st.session.endsAt > now) {
-      timerState = { kind: 'study', end: st.session.endsAt, goal: st.session.goal, points: st.points, streak: st.streak };
+    if (st.running && st.study) {
+      applyStudy(st.study, { goal: st.session.goal, points: st.points, streak: st.streak });
     } else if (st.unlockUntil > now) {
       timerState = { kind: st.unlockKind === 'reward' ? 'reward' : 'free', end: st.unlockUntil, points: st.points };
     } else {
@@ -277,36 +340,116 @@
     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
   }
 
+  function studyLeft() {
+    if (!timerState || timerState.kind !== 'study') return 0;
+    return timerState.counting ? timerState.remaining - Math.min(Date.now() - timerState.at, 6000) : timerState.remaining;
+  }
+
   function tickTimer() {
     if (!timerState) { if (timerHost) timerHost.remove(); return; }
     if (!timerHost) buildTimer();
     if (!timerHost.isConnected && document.documentElement) (document.body || document.documentElement).append(timerHost);
-    const left = timerState.end - Date.now();
     const pill = timerHost._pill;
-    pill.classList.toggle('free', timerState.kind !== 'study');
-    pill.classList.toggle('low', timerState.kind === 'study' && left < 5 * 60000);
-    if (timerState.kind === 'study') {
-      timerText.innerHTML = '';
-      timerText.append('⏱ ', Object.assign(document.createElement('span'), { className: 'time', textContent: fmt(left) }), ' left');
-      timerGoal.textContent = `🎯 ${timerState.goal}` + (timerState.points ? `\n⭐ ${timerState.points} points` : '') +
-        (timerState.streak && timerState.streak.count > 1 ? ` · 🔥 ${timerState.streak.count}-day streak` : '');
+    const study = timerState.kind === 'study';
+    const left = study ? studyLeft() : timerState.end - Date.now();
+    pill.classList.toggle('free', !study);
+    pill.classList.toggle('paused', study && !timerState.counting);
+    pill.classList.toggle('low', study && timerState.counting && left < 5 * 60000);
+    timerText.innerHTML = '';
+    if (study) {
+      timerText.append(timerState.counting ? '⏱ ' : '⏸ ', Object.assign(document.createElement('span'), { className: 'time', textContent: fmt(left) }), ' left');
+      timerSub.textContent = timerState.counting ? '' : (timerState.pausedText || 'Paused');
+      timerGoal.textContent = `🎯 ${timerState.goal || ''}` + (timerState.points ? `\n⭐ ${timerState.points} points` : '') +
+        (timerState.streak && timerState.streak.count > 1 ? ` · 🔥 ${timerState.streak.count}-day streak` : '') +
+        `\nThe timer only runs while you study: video playing or you using this page.`;
+      timerCtl.style.display = '';
+      const v = youtubeVideo();
+      if (v && timerState.changesLeft > 0) {
+        const videoLeft = Math.ceil((v.duration - v.currentTime) / 60);
+        const need = Math.min(timerState.maxMinutes || 120, Math.ceil((timerState.countedMs || 0) / 60000) + videoLeft + 2);
+        if (need > timerState.minutes) {
+          fitBtn._minutes = need;
+          fitBtn._reason = `to finish the video (${videoLeft} min left in it)`;
+          fitBtn.textContent = `🎬 Fit this video → ${need} min`;
+          fitBtn.style.display = '';
+        } else fitBtn.style.display = 'none';
+      } else fitBtn.style.display = 'none';
+      if (timerState.changesLeft === 0 && !timerNote.textContent) timerNote.textContent = 'No time changes left this session.';
     } else {
-      timerText.innerHTML = '';
       timerText.append(timerState.kind === 'reward' ? '🎉 Free time ' : '🔓 Free browsing ',
         Object.assign(document.createElement('span'), { className: 'time', textContent: fmt(left) }));
+      timerSub.textContent = '';
+      timerCtl.style.display = 'none';
       timerGoal.textContent = timerState.kind === 'reward' ? 'You earned this — enjoy! A new goal is asked when it ends.' : 'Unlocked by your parent.';
+      if (left <= 0) {
+        timerState = null;
+        timerHost.remove();
+        lastHref = null;      // re-check this page: the gate comes back after time is up
+        check();
+      }
     }
-    if (left <= 0) {
-      timerState = null;
-      timerHost.remove();
-      lastHref = null;      // re-check this page: the gate comes back after time is up
-      check();
+  }
+
+  // ---------- study heartbeat: tells the background what this page is doing ----------
+  async function heartbeat() {
+    if (document.visibilityState !== 'visible') return;
+    const r = await send({
+      type: 'tick', url: location.href, visible: true, focused: document.hasFocus(),
+      playing: mediaPlaying(), overlay: !!overlay, inputAgoMs: Date.now() - lastInput
+    });
+    if (!r) return;
+    if (r.over) { timerState = null; lastHref = null; check(); hidePresence(); return; }
+    if (!r.study) { hidePresence(); return; }
+    applyStudy(r, timerState && timerState.kind === 'study' ? {} : { goal: r.goal });
+    if (r.pauseMedia) pauseMedia();
+    if (r.presence === 'check') showPresence('check');
+    else if (r.presence === 'failed') showPresence('failed');
+    else hidePresence();
+  }
+
+  // ---------- "Still studying?" ----------
+  let presenceHost = null, presenceMode = '', presenceCount = null, presenceTimer = null;
+  function showPresence(mode) {
+    if (presenceHost && presenceMode === mode) return;
+    hidePresence();
+    presenceMode = mode;
+    presenceHost = document.createElement('div');
+    const root = presenceHost.attachShadow({ mode: 'closed' });
+    const style = el('style', {}, `
+      :host { all: initial; }
+      .box { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2147483646; background: #fff; color: #0f172a;
+             font-family: "Segoe UI", system-ui, sans-serif; border-radius: 16px; padding: 18px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+             border: 3px solid #f59e0b; max-width: 420px; text-align: center; }
+      h2 { font-size: 19px; margin: 0 0 6px; }
+      p { font-size: 14px; color: #334155; margin: 4px 0 12px; line-height: 1.4; }
+      button { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 10px; padding: 10px 20px; cursor: pointer; background: #2563eb; color: #fff; }`);
+    presenceCount = el('b', {}, '60');
+    const box = mode === 'check'
+      ? el('div', { class: 'box' }, el('h2', {}, '👋 Still studying?'),
+          el('p', {}, 'You haven\'t touched the mouse or keyboard for a while. Tap the button, or the timer stops in ', presenceCount, ' s.'),
+          el('button', { onclick: () => { send({ type: 'presenceHere' }); hidePresence(); } }, 'I\'m here ✋'))
+      : el('div', { class: 'box' }, el('h2', {}, '⏸ Timer stopped'),
+          el('p', {}, 'You seemed to be away, so the time while nobody was here doesn\'t count. Tap the button or press play to carry on.'),
+          el('button', { onclick: () => { send({ type: 'presenceHere' }); hidePresence(); } }, 'I\'m back'));
+    root.append(style, box);
+    (document.body || document.documentElement).append(presenceHost);
+    if (mode === 'check') {
+      let n = 60;
+      presenceTimer = setInterval(() => { n = Math.max(0, n - 1); presenceCount.textContent = String(n); }, 1000);
     }
+  }
+  function hidePresence() {
+    clearInterval(presenceTimer);
+    if (presenceHost) presenceHost.remove();
+    presenceHost = null; presenceMode = '';
   }
 
   refreshTimerState().then(tickTimer);
   setInterval(tickTimer, 1000);
   setInterval(() => refreshTimerState(), 20000);
+  setInterval(heartbeat, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') heartbeat(); });
+  setTimeout(heartbeat, 1500);
 
   // ---------- YouTube: record titles and ask when off-goal ----------
   function currentVideoTitle() {

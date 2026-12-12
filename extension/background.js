@@ -1,5 +1,5 @@
 // StudySentry background service worker
-if (typeof importScripts === 'function') importScripts('bg-progress.js');
+if (typeof importScripts === 'function') importScripts('bg-progress.js', 'goals.js', 'bg-activity.js', 'bg-sync.js');
 // Keeps the study session, decides what is on-topic, sends Telegram alerts with
 // Allow / Block buttons, and applies the parent's decision.
 
@@ -17,7 +17,15 @@ const DEFAULT_SETTINGS = {
   rewards: null,             // null = use DEFAULT_REWARDS
   rewardNeedsApproval: true, // you confirm "finished" goals on Telegram before the reward is given
   moneyPer100: 0,            // pocket-money value of 100 points (0 = off)
-  currency: '₹',   // 'notify' = videos play, you can block; 'approve' = every new video waits for your Allow          // how many times per session his own reason opens a page; after that the parent must Allow
+  currency: '₹',
+  // ----- 1.5 -----
+  maxSessionMinutes: 120,    // he can change the session time up to this
+  maxTimeChanges: 3,         // how many time changes per session
+  presenceVideoMinutes: 5,   // video playing, no mouse/keyboard for this long → "Still studying?"
+  presenceReadMinutes: 3,    // reading a page, no mouse/keyboard for this long → "Still studying?"
+  idleEndMinutes: 30,        // no study counted for this long → the session closes
+  goalTemplates: null,       // null = DEFAULT_GOAL_TEMPLATES (goals.js)
+  sharedSync: true,          // share points with the other browsers when the helper is installed
   // Searches on Google / YouTube containing these words are treated as distractions
   blockedSearchWords: [
     'game', 'games', 'gaming', 'snake game', 'pacman', 'pac-man', 'solitaire', 'minesweeper', 'tic tac toe',
@@ -61,6 +69,7 @@ async function getSettings() {
   const { settings } = await chrome.storage.local.get('settings');
   const s = { ...DEFAULT_SETTINGS, ...(settings || {}) };
   if (!s.rewards || !s.rewards.length) s.rewards = DEFAULT_REWARDS;
+  if (!s.goalTemplates || !s.goalTemplates.length) s.goalTemplates = DEFAULT_GOAL_TEMPLATES;
   return s;
 }
 async function saveSettings(patch) {
@@ -165,8 +174,8 @@ function titleMatchesGoal(title, session) {
     t === g || (g.length >= 5 && t.startsWith(g.slice(0, 5))) || (t.length >= 5 && g.startsWith(t.slice(0, 5)))
   ));
 }
-function minutesLeft(session) {
-  return Math.max(0, Math.round((session.endsAt - Date.now()) / 60000));
+function minutesLeft(session, activity) {
+  return Math.max(0, Math.round(remainingMs(session, activity) / 60000));
 }
 function fmtTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -240,7 +249,7 @@ async function askParent({ key, url, headline, note, kind = 'request', label, br
   const id = Math.random().toString(36).slice(2, 10);
   const text = brief
     ? `${headline}\n${url}`
-    : `${headline}\n${url}\nGoal: ${session.goal} · ${minutesLeft(session)} min left` + (note ? `\n📝 ${note}` : '');
+    : `${headline}\n${url}\nGoal: ${session.goal} · ${minutesLeft(session, await getActivity(session))} min left` + (note ? `\n📝 ${note}` : '');
   const r = await tgApi('sendMessage', { text, reply_markup: decisionButtons(id, kind, key), disable_web_page_preview: kind === 'notice' && !key.startsWith('yt:') });
   const d = { id, key, url, kind, label: labelFor(key, label, session), text, sessionStart: session.startedAt, createdAt: Date.now(), status: 'pending', msgId: r.ok ? r.result.message_id : null };
   const fresh = await getDecisions();
@@ -279,6 +288,16 @@ async function applyDecision(d, action) {
     session.events = session.events || [];
     session.events.push({ t: Date.now(), type: action === 'blocked' ? 'parentBlocked' : 'parentAllowed', host: d.label || d.key });
     await saveSession(session);
+    if (action === 'blocked') {
+      // Time he spent on what you blocked doesn't count toward his goal.
+      const removed = await withActivity(async () => {
+        const a = await getActivity(session);
+        const ms = removeKeyTime(a, d.key);
+        if (ms) await saveActivity(a);
+        return ms;
+      });
+      if (removed >= 30000) d.removedMin = Math.round(removed / 60000);
+    }
   }
 
   // Lasting lists
@@ -306,7 +325,8 @@ async function applyDecision(d, action) {
   const result = {
     allowed: '✅ You allowed this for this session.',
     always: '✅ You always allow this now.',
-    blocked: '⛔ You blocked this. He has to ask you before he can open it again.'
+    blocked: '⛔ You blocked this. He has to ask you before he can open it again.' +
+      (d.removedMin ? ` The ${d.removedMin} min he spent on it no longer count.` : '')
   }[action];
   // After an Allow, keep a Block button so you can change your mind later.
   const next = action === 'blocked' ? { status: 'blocked', kind: d.kind } : { status: 'pending', kind: 'notice' };
@@ -353,7 +373,8 @@ async function doPoll() {
 
   const now = Date.now();
   const changed = {};
-  const ACTIONS = { a: 'allowed', A: 'always', b: 'blocked', r: 'rewardOk', x: 'rewardNo' };
+  const ACTIONS = { a: 'allowed', A: 'always', b: 'blocked', r: 'rewardOk', x: 'rewardNo', u: 'undoTime' };
+  const KIND_ACTS = { reward: 'rx', timechange: 'u' };
   for (const upd of data.result || []) {
     if (!seen[upd.update_id]) seen[upd.update_id] = now;
     const cq = upd.callback_query;
@@ -361,11 +382,13 @@ async function doPoll() {
     const [, id, act] = cq.data.split(':');
     const d = open.find(x => x.id === id);
     if (!d || changed[id] || !ACTIONS[act]) continue;
-    if ((d.kind === 'reward') !== (act === 'r' || act === 'x')) continue;
+    if (!(KIND_ACTS[d.kind] || 'aAb').includes(act)) continue;
     if (String(cq.message && cq.message.chat && cq.message.chat.id) !== String(settings.tgChatId)) continue;
     done[cq.id] = now;
-    changed[id] = d.kind === 'reward' ? await applyReward(d, act === 'r') : await applyDecision(d, ACTIONS[act]);
-    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: { allowed: 'Allowed for this session ✅', always: 'Always allowed ✅', blocked: 'Blocked ⛔', rewardOk: 'Reward given 🎁', rewardNo: 'OK — no reward this time' }[ACTIONS[act]] });
+    changed[id] = d.kind === 'reward' ? await applyReward(d, act === 'r')
+      : d.kind === 'timechange' ? await applyTimeUndo(d)
+      : await applyDecision(d, ACTIONS[act]);
+    tgApi('answerCallbackQuery', { callback_query_id: cq.id, text: { allowed: 'Allowed for this session ✅', always: 'Always allowed ✅', blocked: 'Blocked ⛔', rewardOk: 'Reward given 🎁', rewardNo: 'OK — no reward this time', undoTime: 'Time change undone ↩️' }[ACTIONS[act]] });
   }
 
   let maxOld = -1;
@@ -405,7 +428,7 @@ function matchKey(list, k) {
   return null;
 }
 
-function classify(urlStr, settings, session, unlockUntil, lists) {
+function classify(urlStr, settings, session, unlockUntil, lists, activity) {
   lists = lists || { blocked: [], always: [] };
   let u;
   try { u = new URL(urlStr); } catch { return { action: 'allow' }; }
@@ -415,7 +438,7 @@ function classify(urlStr, settings, session, unlockUntil, lists) {
 
   if (unlockUntil > now) return { action: 'allow', unlocked: true };
   if (!session || !session.active) return { action: 'needSession' };
-  if (session.endsAt <= now) return { action: 'sessionOver' };
+  if (sessionIsOver(session, activity, now)) return { action: 'sessionOver' };
 
   const isYouTube = hostMatches(host, ['youtube.com', 'youtu.be']);
   // A video opened directly through the embed player gets the same checks as a normal video
@@ -454,16 +477,22 @@ function classify(urlStr, settings, session, unlockUntil, lists) {
 }
 
 // ---------- session lifecycle ----------
-async function startSession({ goal, subject, minutes, extraSites, returnUrl, planItemId }) {
+async function startSession({ goal, subject, minutes, extraSites, returnUrl, planItemId, template, rejectedGoals }) {
   const settings = await getSettings();
   const now = Date.now();
+  const check = checkGoal(goal);
+  if (!check.ok && !planItemId) return { ok: false, error: check.message, reason: check.reason };
+  const mins = Math.max(5, Math.min(Number(settings.maxSessionMinutes) || 120, Number(minutes) || 30));
   const session = {
     active: true,
+    countsActive: true,          // 1.5: only real study time counts (bg-activity.js)
     goal: (goal || '').trim(),
     subject: subject || '',
-    minutes: Number(minutes) || 30,
+    minutes: mins,
     startedAt: now,
-    endsAt: now + (Number(minutes) || 30) * 60000,
+    endsAt: now + mins * 60000,  // first guess; the real end moves when the timer pauses
+    template: template ? String(template).slice(0, 120) : '',
+    timeChanges: [],
     extraSites: (extraSites || []).map(normHost).filter(Boolean),
     allowedItems: [],
     blockedItems: [],
@@ -485,26 +514,41 @@ async function startSession({ goal, subject, minutes, extraSites, returnUrl, pla
   }
   await chrome.storage.local.set({ unlockUntil: 0 });
   await saveSession(session);
+  await saveActivity(freshActivity(session));
   updateBadge();
   await chrome.alarms.clear('sessionEnd');
-  chrome.alarms.create('sessionEnd', { when: session.endsAt });
+  chrome.alarms.create('activity', { periodInMinutes: 1 });
 
   let msg = `▶️ ${settings.childName} started studying (${fmtTime(now)})\n` +
-    `Goal: ${session.goal}\nSubject: ${session.subject}\nPlanned: ${session.minutes} min (until ${fmtTime(session.endsAt)})`;
+    `Goal: ${session.goal}\nSubject: ${session.subject}\nPlanned: ${session.minutes} min of real study time (the timer pauses when the video stops or he's away)`;
+  if (session.template) msg += `\nPicked from the goal list: "${session.template}"`;
+  if (Number(rejectedGoals) > 0) msg += `\n(${rejectedGoals} unclear goal(s) were refused before this one)`;
   if (session.extraSites.length) msg += `\nExtra sites he asked for: ${session.extraSites.join(', ')}`;
   sendTelegram(msg + planNote);
   return { ok: true, returnUrl: returnUrl || '' };
 }
 
-function buildSummary(settings, session, early) {
+function buildSummary(settings, session, early, activity) {
   const ev = session.events || [];
   const count = type => ev.filter(e => e.type === type).length;
   const needed = ev.filter(e => e.type === 'neededForStudy' || e.type === 'askedParent');
-  const actual = Math.round((Date.now() - session.startedAt) / 60000);
+  const clock = Math.round((Date.now() - session.startedAt) / 60000);
+  const a = activity && activity.sessionStart === session.startedAt ? activity : null;
+  const counted = a ? fmtMin(a.activeMs) : clock;
+  const head = session.endedIdle ? `⏸️ Session closed — no study for ${settings.idleEndMinutes} min` : early ? '⏹️ Session ended EARLY' : '✅ Session time over';
 
-  let msg = `${early ? '⏹️ Session ended EARLY' : '✅ Session time over'} — ${settings.childName}\n` +
+  let msg = `${head} — ${settings.childName}\n` +
     `Goal: ${session.goal}\nSubject: ${session.subject}\n` +
-    `Planned ${session.minutes} min · Actual ${actual} min\n` +
+    `Planned ${session.minutes} min · Real study time ${counted} min · On the clock ${clock} min\n`;
+  if (a) {
+    const paused = Math.max(0, clock - counted);
+    if (paused) msg += `Timer paused for ${paused} min (video stopped, other tab/app, or away)\n`;
+    if (a.awayMisses) msg += `🚶 Didn't answer "Still studying?" ${a.awayMisses} time(s) → ${fmtMin(a.awayLostMs)} min taken off\n`;
+    if (a.removedMs) msg += `⛔ ${fmtMin(a.removedMs)} min taken off for things you blocked\n`;
+  }
+  const tc = session.timeChanges || [];
+  if (tc.length) msg += `Time changed: ${tc.map(c => `${c.from}→${c.to} min${c.undone ? ' (you undid it)' : ''}`).join(', ')}\n`;
+  msg +=
     `Distractions: ${count('warned')} warning(s), ${count('wentBack')} went back by himself, ${count('blocked')} blocked\n` +
     `Your decisions: ${count('parentAllowed')} allowed, ${count('parentBlocked')} blocked\n` +
     `New links he opened: ${(session.noticed || []).length}`;
@@ -513,21 +557,25 @@ function buildSummary(settings, session, early) {
   }
   const vids = session.videos || [];
   if (vids.length) {
+    const byKey = (a && a.timeByKey) || {};
     msg += `\nYouTube videos (${vids.length}):\n` + vids.slice(0, 15).map(v => {
       const tag = v.match ? '✓' : (v.answer === 'yes' ? '? said for study' : v.answer === 'no' ? '✗ went back' : '? off-goal');
-      return ` • ${v.title} [${tag}]`;
+      const m = byKey['yt:' + v.id] ? ` · ${Math.max(1, fmtMin(byKey['yt:' + v.id]))} min counted` : '';
+      return ` • ${v.title} [${tag}]${m}`;
     }).join('\n');
     if (vids.length > 15) msg += `\n …and ${vids.length - 15} more`;
   }
   return msg;
 }
 
-async function finishSession(early) {
+async function finishSession(early, opts) {
   const session = await getSession();
   if (!session || !session.active) return;
   const settings = await getSettings();
+  const activity = await getActivity(session);
+  if (opts && opts.idle) session.endedIdle = true;
   if (!session.summarySent) {
-    await sendTelegram(buildSummary(settings, session, early));
+    await sendTelegram(buildSummary(settings, session, early, activity));
     session.summarySent = true;
   }
   session.active = false;
@@ -535,6 +583,11 @@ async function finishSession(early) {
   session.endedEarly = !!early;
   await saveSession(session);
   await chrome.alarms.clear('sessionEnd');
+  await chrome.alarms.clear('activity');
+  const decisions = await getDecisions();
+  let closed = false;
+  for (const d of decisions) if (d.kind === 'timechange' && d.status === 'pending' && d.sessionStart === session.startedAt) { d.status = 'closed'; closed = true; }
+  if (closed) await saveDecisions(decisions);
   updateBadge();
 }
 
@@ -543,9 +596,11 @@ async function updateBadge() {
   try {
     const { session, unlockUntil, unlockKind } = await chrome.storage.local.get(['session', 'unlockUntil', 'unlockKind']);
     const now = Date.now();
-    if (session && session.active && session.endsAt > now) {
-      chrome.action.setBadgeBackgroundColor({ color: '#2563eb' });
-      chrome.action.setBadgeText({ text: String(Math.max(1, Math.ceil((session.endsAt - now) / 60000))) });
+    const activity = session ? await getActivity(session) : null;
+    if (sessionRunning(session, activity, now)) {
+      // Blue while time counts, grey while the timer is paused
+      chrome.action.setBadgeBackgroundColor({ color: isCounting(activity, now) ? '#2563eb' : '#94a3b8' });
+      chrome.action.setBadgeText({ text: String(Math.max(1, Math.ceil(remainingMs(session, activity) / 60000))) });
     } else if (unlockUntil > now) {
       chrome.action.setBadgeBackgroundColor({ color: unlockKind === 'reward' ? '#16a34a' : '#64748b' });
       chrome.action.setBadgeText({ text: String(Math.max(1, Math.ceil((unlockUntil - now) / 60000))) });
@@ -582,8 +637,9 @@ async function applyReward(d, ok) {
     g = await grantResult({ snap: d.snap, result: 'done', points: d.points, reward: d.reward });
     line = `✅ Reward given: +${g.total} points${d.reward ? ` and "${d.reward.text}"` : ''}. Balance ${g.balance} points${moneyText(settings, g.balance) ? ` (≈ ${moneyText(settings, g.balance)})` : ''}.`;
   } else {
-    g = await grantResult({ snap: d.snap, result: 'notconfirmed', points: d.studyPoints, reward: null });
-    line = `❌ You said it's not finished. He got +${g.total} points for study time only.`;
+    // 1.5: a goal you say isn't finished earns no points, and its minutes don't count.
+    g = await grantResult({ snap: d.snap, result: 'rejected', points: 0, reward: null });
+    line = `❌ You said it's not finished. No points and no study minutes for this session. Balance stays ${g.balance} points.`;
   }
   if (g.badges.length) line += `\nNew badge: ${g.badges.map(b => b.name).join(', ')}`;
   if (g.levelUp) line += `\n⬆️ Level ${g.levelUp.level} — ${g.levelUp.name}!`;
@@ -601,12 +657,159 @@ async function applyReward(d, ok) {
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === 'tgPoll') { pollTelegram(); return; }
   if (alarm.name === 'badge') { updateBadge(); return; }
-  if (alarm.name !== 'sessionEnd') return;
+  if (alarm.name === 'sync') { syncProgress(); return; }
+  if (alarm.name !== 'sessionEnd' && alarm.name !== 'activity') return;
   const session = await getSession();
-  if (!session || !session.active) return;
-  await finishSession(false);
-  chrome.tabs.create({ url: extUrl('session.html', { mode: 'end' }) });
+  if (!session || !session.active) { chrome.alarms.clear('activity'); return; }
+  const activity = await getActivity(session);
+  if (sessionIsOver(session, activity)) { await endAndShowReport(false); return; }
+  // No study counted for a long time (he left the PC): close the session.
+  const settings = await getSettings();
+  const lastStudy = Math.max(activity.lastCountAt || 0, session.startedAt);
+  if (session.countsActive && Date.now() - lastStudy > (Number(settings.idleEndMinutes) || 30) * 60000) {
+    await endAndShowReport(false, { idle: true });
+  }
 });
+chrome.alarms.create('sync', { periodInMinutes: 1 });
+
+let ending = null;
+function endAndShowReport(early, opts) {
+  if (!ending) ending = (async () => {
+    const s = await getSession();
+    if (!s || !s.active) return;
+    await finishSession(early, opts);
+    chrome.tabs.create({ url: extUrl('session.html', { mode: 'end' }) });
+  })().finally(() => { ending = null; });
+  return ending;
+}
+
+// ---------- real study time (1.5) ----------
+// All changes to the activity record go through one queue, so ticks from several tabs never clash.
+let activityQueue = Promise.resolve();
+function withActivity(fn) {
+  const run = activityQueue.then(fn);
+  activityQueue = run.catch(() => {});
+  return run;
+}
+
+async function idleState() {
+  try {
+    if (chrome.idle && chrome.idle.queryState) return await chrome.idle.queryState(IDLE_DETECT_SECONDS);
+  } catch (e) {}
+  return 'unknown';
+}
+
+async function studyStatus(session, activity, settings) {
+  const now = Date.now();
+  const t = activity && activity.lastTick;
+  const counting = isCounting(activity, now);
+  const changesUsed = (session.timeChanges || []).filter(c => !c.byParent).length;
+  return {
+    remainingMs: remainingMs(session, activity),
+    countedMs: countedMs(session, activity),
+    minutes: session.minutes,
+    counting,
+    presence: t && now - t.at < 15000 ? t.presence : 'ok',
+    reason: counting ? '' : (t && now - t.at < 15000 ? t.reason : ''),
+    pausedText: counting ? '' : pauseReasonText(t && now - t.at < 15000 ? t.reason : ''),
+    changesLeft: Math.max(0, (Number(settings.maxTimeChanges) || 0) - changesUsed),
+    maxMinutes: Number(settings.maxSessionMinutes) || 120
+  };
+}
+
+async function handleTick(msg, sender, settings) {
+  const session = await getSession();
+  if (!settings.consentAt || !session || !session.active) return { study: false };
+  const now = Date.now();
+  const [unlockUntil, lists, systemState] = await Promise.all([getUnlockUntil(), getLists(), idleState()]);
+  const result = await withActivity(async () => {
+    const a = await getActivity(session);
+    if (sessionIsOver(session, a, now)) return { over: true, a };
+    const v = classify(msg.url, settings, session, 0, lists, a);
+    const tabActive = !sender.tab || sender.tab.active !== false;
+    const prev = !!(a.lastTick && a.lastTick.counted);
+    const r = evaluateTick(a, {
+      allowedPage: v.action === 'allow' && unlockUntil <= now,
+      visible: !!msg.visible && tabActive, focused: !!msg.focused, playing: !!msg.playing, overlay: !!msg.overlay,
+      systemState, pageInputAgoMs: msg.inputAgoMs, keys: activityKeys(msg.url)
+    }, settings, now);
+    await saveActivity(a);
+    return { ...r, prev, a, over: sessionIsOver(session, a, now) };
+  });
+  if (result.pauseMedia) {
+    sendTelegram(`🚶 ${settings.childName} didn't answer "Still studying?" — ${result.lostMs >= 30000 ? `${Math.round(result.lostMs / 60000)} min taken off his study time and ` : ''}the timer stopped until he's back.\nGoal: ${session.goal}`);
+    const s2 = await getSession();
+    if (s2 && s2.startedAt === session.startedAt) {
+      s2.events = s2.events || [];
+      s2.events.push({ t: now, type: 'awayDetected', lostMs: result.lostMs });
+      await saveSession(s2);
+    }
+  }
+  if (result.over) {
+    endAndShowReport(false);
+    return { study: false, over: true };
+  }
+  if (result.counted !== result.prev) updateBadge();
+  return { study: true, ...(await studyStatus(session, result.a, settings)), pauseMedia: !!result.pauseMedia, goal: session.goal };
+}
+
+// He changes the session length (he didn't know how long the video was).
+async function changeTime(msg, settings) {
+  const session = await getSession();
+  if (!session || !session.active) return { ok: false, error: 'No session running.' };
+  const activity = await getActivity(session);
+  if (sessionIsOver(session, activity)) return { ok: false, error: 'This session is already over.' };
+  const used = (session.timeChanges || []).filter(c => !c.byParent).length;   // an undone change still counts
+  const maxChanges = Number(settings.maxTimeChanges) || 0;
+  if (used >= maxChanges) return { ok: false, error: maxChanges ? `You have used all ${maxChanges} time changes for this session.` : 'Your parent has switched time changes off.' };
+  const maxMin = Number(settings.maxSessionMinutes) || 120;
+  const countedMin = Math.ceil(countedMs(session, activity) / 60000);
+  const minMin = Math.max(5, countedMin + 1);
+  let to = msg.minutes != null ? Math.round(Number(msg.minutes)) : session.minutes + Math.round(Number(msg.delta) || 0);
+  if (!Number.isFinite(to)) return { ok: false, error: 'Pick a time.' };
+  to = Math.max(minMin, Math.min(maxMin, to));
+  const from = session.minutes;
+  if (to === from) return { ok: false, error: to >= maxMin ? `${maxMin} min is the longest a session can be.` : `It can't be shorter than ${minMin} min (you've already studied ${countedMin} min).` };
+  const reason = String(msg.reason || '').trim().slice(0, 160);
+  session.minutes = to;
+  session.timeChanges = [...(session.timeChanges || []), { t: Date.now(), from, to, reason }];
+  session.endsAt = Date.now() + remainingMs(session, activity);
+  await saveSession(session);
+  updateBadge();
+  const left = maxChanges - used - 1;
+  const id = Math.random().toString(36).slice(2, 10);
+  const text = `⏱ ${settings.childName} changed this session's time: ${from} → ${to} min` +
+    `${reason ? `\nWhy: ${reason}` : ''}\nGoal: ${session.goal}\nStudied so far: ${countedMin} min · ${left} change(s) left`;
+  const r = await tgApi('sendMessage', { text, disable_web_page_preview: true,
+    reply_markup: { inline_keyboard: [[{ text: `↩️ Undo (back to ${from} min)`, callback_data: `fg:${id}:u` }]] } });
+  const decisions = await getDecisions();
+  decisions.push({ id, key: 'time:' + session.startedAt + ':' + session.timeChanges.length, kind: 'timechange', url: '', label: 'time change', text,
+    sessionStart: session.startedAt, createdAt: Date.now(), status: 'pending', msgId: r.ok ? r.result.message_id : null, from, to, idx: session.timeChanges.length - 1 });
+  await saveDecisions(decisions);
+  if (r.ok) chrome.alarms.create('tgPoll', { periodInMinutes: 0.5 });
+  return { ...(await studyStatus(session, activity, settings)), ok: true, minutes: to, changesLeft: left };
+}
+
+async function applyTimeUndo(d) {
+  const session = await getSession();
+  let line;
+  if (session && session.active && session.startedAt === d.sessionStart && session.minutes === d.to) {
+    const activity = await getActivity(session);
+    const countedMin = Math.ceil(countedMs(session, activity) / 60000);
+    session.minutes = Math.max(d.from, countedMin + 1);
+    const c = (session.timeChanges || [])[d.idx];
+    if (c) c.undone = true;
+    session.timeChanges.push({ t: Date.now(), from: d.to, to: session.minutes, reason: 'parent undid the change', byParent: true, undone: true });
+    session.endsAt = Date.now() + remainingMs(session, activity);
+    await saveSession(session);
+    updateBadge();
+    line = `↩️ You undid it: the session is ${session.minutes} min again.`;
+  } else {
+    line = '↩️ Too late to undo — the session has ended or the time changed again.';
+  }
+  if (d.msgId) tgApi('editMessageText', { message_id: d.msgId, text: d.text + `\n\n${line}`, disable_web_page_preview: true });
+  return { status: 'done', kind: 'timechange' };
+}
 
 // ---------- tab handling ----------
 chrome.tabs.onUpdated.addListener(async (tabId, info) => {
@@ -630,12 +833,13 @@ async function handleUrlInner(tabId, url) {
   const [settings, session, unlockUntil] = await Promise.all([getSettings(), getSession(), getUnlockUntil()]);
   // Nothing happens until a parent has read the data notice and agreed (Parent settings).
   if (!settings.consentAt) return { action: 'allow', noConsent: true };
-  if (session && session.active && session.endsAt <= Date.now()) {
+  const activity = session ? await getActivity(session) : null;
+  if (sessionIsOver(session, activity)) {
     await finishSession(false);
     chrome.tabs.update(tabId, { url: extUrl('session.html', { mode: 'end' }) });
     return { action: 'redirected' };
   }
-  const verdict = classify(url, settings, session, unlockUntil, await getLists());
+  const verdict = classify(url, settings, session, unlockUntil, await getLists(), activity);
   if (verdict.action === 'redirect') {
     chrome.tabs.update(tabId, { url: verdict.to });
     return { action: 'redirected' };
@@ -703,6 +907,41 @@ async function handleMessage(msg, sender) {
   const settings = await getSettings();
 
   switch (msg.type) {
+    case 'tick':
+      return handleTick(msg, sender, settings);
+
+    case 'presenceHere': {
+      // He tapped "I'm here" on the "Still studying?" card.
+      const session = await getSession();
+      if (!session || !session.active) return { ok: false };
+      await withActivity(async () => {
+        const a = await getActivity(session);
+        a.lastActiveAt = Date.now();
+        a.unconfirmedMs = 0; a.unconfirmedByKey = {};
+        a.presenceAskedAt = 0; a.presenceFailedAt = 0;
+        await saveActivity(a);
+      });
+      return { ok: true };
+    }
+
+    case 'changeTime':
+      return changeTime(msg, settings);
+
+    case 'getTemplates':
+      return { ok: true, templates: parseTemplates(settings.goalTemplates, msg.subject), maxMinutes: Number(settings.maxSessionMinutes) || 120, maxTimeChanges: Number(settings.maxTimeChanges) || 0 };
+
+    case 'checkGoal':
+      return checkGoal(msg.goal);
+
+    case 'syncStatus':
+      return { ok: true, ...(await syncStatus()) };
+
+    case 'syncNow': {
+      if (!(await pinOk(settings, msg.pin))) return { ok: false, error: 'Wrong PIN' };
+      const r = await syncProgress();
+      return { ...r, status: await syncStatus() };
+    }
+
     case 'check': {
       const verdict = await handleUrl(tabId, msg.url);
       if (verdict.action === 'warn') {
@@ -715,7 +954,7 @@ async function handleMessage(msg, sender) {
             ? `🎬 ${settings.childName} wants to watch a new video — it's waiting for your approval.`
             : `⚠️ ${settings.childName} is trying to open ${verdict.label}\n(He sees a ${settings.warnSeconds}s warning, then it's blocked unless you allow it.)`
         });
-        return { ...verdict, warnSeconds: settings.warnSeconds, goal: session.goal, minutesLeft: minutesLeft(session) };
+        return { ...verdict, warnSeconds: settings.warnSeconds, goal: session.goal, minutesLeft: minutesLeft(session, await getActivity(session)) };
       }
       if (verdict.action === 'allow' && !verdict.unlocked && !verdict.noConsent && settings.notifyNewLinks) noticeNewLink(msg.url);
       return verdict;
@@ -894,7 +1133,7 @@ async function handleMessage(msg, sender) {
       if (!session) return { ok: false };
       if (session.selfReport) return { ok: true, state: session.rewardState, info: session.rewardInfo };
       session.selfReport = { result: msg.result, note: msg.note };
-      const snap = sessionSnap(session);
+      const snap = sessionSnap(session, await getActivity(session));
       const prog = await getProgress();
       const streakCount = msg.result === 'done' ? streakAfter(prog.streak, dayStr(Date.now())) : prog.streak.count;
       const { total, parts } = calcPoints(snap, msg.result, streakCount);
@@ -939,6 +1178,7 @@ async function handleMessage(msg, sender) {
     }
 
     case 'getProgress': {
+      await syncIfStale(10000, 1500);     // show points earned in the other browsers too
       const prog = await getProgress();
       const plan = await getPlan();
       const today = dayStr(Date.now());
@@ -947,7 +1187,8 @@ async function handleMessage(msg, sender) {
         childName: settings.childName, today: itemsForToday(plan, today),
         upcoming: plan.items.filter(i => !i.done && i.due > today).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 15),
         exams: plan.exams.filter(e => !e.date || e.date >= today), tip: STUDY_TIPS[Math.floor(Math.random() * STUDY_TIPS.length)],
-        rewards: settings.rewards, needsApproval: !!(settings.rewardNeedsApproval && settings.tgToken && settings.tgChatId)
+        rewards: settings.rewards, needsApproval: !!(settings.rewardNeedsApproval && settings.tgToken && settings.tgChatId),
+        sync: await syncStatus()
       };
     }
 
@@ -992,7 +1233,7 @@ async function handleMessage(msg, sender) {
       const n = Math.min(prog.points, Math.max(0, Number(msg.points) || 0));
       prog.points -= n;
       prog.redeemed = (prog.redeemed || 0) + n;
-      prog.history.push({ t: Date.now(), goal: 'Points redeemed', result: 'redeemed', points: -n });
+      prog.history.push({ id: makeId(), t: Date.now(), goal: 'Points redeemed', result: 'redeemed', points: -n });
       await saveProgress(prog);
       sendTelegram(`💰 You redeemed ${n} of ${settings.childName}'s points${moneyText(settings, n) ? ` (≈ ${moneyText(settings, n)})` : ''}. Balance now ${prog.points}.`);
       return { ok: true, balance: prog.points };
@@ -1000,10 +1241,15 @@ async function handleMessage(msg, sender) {
 
     case 'getStatus': {
       if (!settings.consentAt) return { session: null, unlockUntil: 0, noConsent: true, childName: settings.childName, points: 0, pinSet: !!settings.pinHash };
+      syncIfStale(60000, 0);
       const store = await chrome.storage.local.get(['session', 'unlockUntil', 'unlockKind', 'tgStatus']);
       const prog = await getProgress();
+      const sess = store.session || null;
+      const act = sess ? await getActivity(sess) : null;
+      const running = sessionRunning(sess, act);
       return {
-        session: store.session || null, unlockUntil: store.unlockUntil || 0, unlockKind: store.unlockKind || '', tgStatus: store.tgStatus || null,
+        session: sess, running, study: running ? await studyStatus(sess, act, settings) : null,
+        unlockUntil: store.unlockUntil || 0, unlockKind: store.unlockKind || '', tgStatus: store.tgStatus || null,
         points: prog.points, streak: prog.streak, level: levelInfo(prog.earned), money: moneyText(settings, prog.points),
         childName: settings.childName, pinSet: !!settings.pinHash, telegramSet: !!(settings.tgToken && settings.tgChatId)
       };
@@ -1047,6 +1293,11 @@ async function handleMessage(msg, sender) {
       if (msg.consent === false) patch.consentAt = 0;
       if (patch.rewards) patch.rewards = patch.rewards.map(r => r.trim()).filter(Boolean);
       if (patch.blockedSearchWords) patch.blockedSearchWords = patch.blockedSearchWords.map(w => w.trim().toLowerCase()).filter(Boolean);
+      if (patch.goalTemplates) patch.goalTemplates = patch.goalTemplates.map(t => String(t).trim()).filter(Boolean).slice(0, 80);
+      for (const k of ['maxSessionMinutes', 'maxTimeChanges', 'presenceVideoMinutes', 'presenceReadMinutes', 'idleEndMinutes']) {
+        const min = { maxSessionMinutes: 15, maxTimeChanges: 0, presenceVideoMinutes: 1, presenceReadMinutes: 1, idleEndMinutes: 5 }[k];
+        if (k in patch) patch[k] = Math.max(min, Number(patch[k]) || min);
+      }
       await saveSettings(patch);
       return { ok: true };
     }
@@ -1086,7 +1337,8 @@ chrome.runtime.onInstalled.addListener((details) => {
 chrome.runtime.onStartup.addListener(async () => {
   if (!(await getSettings()).consentAt) return;
   const session = await getSession();
-  if (session && session.active && session.endsAt <= Date.now()) await finishSession(false);
+  if (sessionIsOver(session, session ? await getActivity(session) : null)) await finishSession(false);
+  if (session && session.active) chrome.alarms.create('activity', { periodInMinutes: 1 });
   const s = await getSession();
   const unlockUntil = await getUnlockUntil();
   if ((!s || !s.active) && unlockUntil < Date.now()) {
@@ -1102,10 +1354,10 @@ chrome.windows.onCreated.addListener(async (win) => {
   if (win.type && win.type !== 'normal') return;
   if (!(await getSettings()).consentAt) return;
   const [session, unlockUntil] = await Promise.all([getSession(), getUnlockUntil()]);
-  if ((session && session.active && session.endsAt > Date.now()) || unlockUntil > Date.now()) return;
+  if (sessionRunning(session, session ? await getActivity(session) : null) || unlockUntil > Date.now()) return;
   const tabs = await chrome.tabs.query({});
   if (tabs.some(t => (t.pendingUrl || t.url || '').startsWith(chrome.runtime.getURL('session.html')))) return;
   chrome.tabs.create({ windowId: win.id, url: extUrl('session.html') });
 });
 
-if (typeof module !== 'undefined') module.exports = { searchIsDistraction, classify, hostMatches, patternMatches, titleMatchesGoal, keyMatchesUrl, describe, DEFAULT_SETTINGS };
+if (typeof module !== 'undefined') module.exports = { searchIsDistraction, classify, hostMatches, patternMatches, titleMatchesGoal, keyMatchesUrl, describe, DEFAULT_SETTINGS, handleMessage };

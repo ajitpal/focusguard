@@ -58,3 +58,9 @@ code { background: #f1f5f9; padding: 1px 6px; border-radius: 6px; font-size: 13p
 table.hist { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 table.hist td, table.hist th { text-align: left; padding: 7px 6px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
 table.hist th { color: #64748b; font-weight: 600; }
+
+/* goal templates (1.5) */
+.tpls { display: flex; flex-wrap: wrap; gap: 6px; }
+.tpls button { font-size: 13px; padding: 6px 10px; border-radius: 999px; background: #eef2ff; color: #1e3a8a; border: 1px solid #c7d2fe; text-align: left; font-weight: 500; }
+.tpls button.mine { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.tpls button:hover { background: #e0e7ff; }

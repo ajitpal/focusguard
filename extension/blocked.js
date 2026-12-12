@@ -31,9 +31,9 @@ function showParentBlocked() {
 
   const st = await send({ type: 'getStatus' });
   const s = st.session;
-  if (s && s.active) {
+  if (s && s.active && st.running) {
     $('goal').textContent = s.goal;
-    $('left').textContent = `${Math.max(0, Math.round((s.endsAt - Date.now()) / 60000))} minute(s) left in this session.`;
+    $('left').textContent = `${Math.max(0, Math.ceil(st.study.remainingMs / 60000))} minute(s) of study left in this session (the timer is paused on this page).`;
     $('google').onclick = () => { location.href = 'https://www.google.com/search?q=' + encodeURIComponent(s.goal); };
   } else {
     $('goal').textContent = 'No session running.';

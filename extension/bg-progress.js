@@ -55,6 +55,7 @@ async function getProgress() {
 async function saveProgress(p) {
   p.history = (p.history || []).slice(-300);
   await chrome.storage.local.set({ progress: p });
+  if (typeof scheduleSync === 'function') scheduleSync();   // share with the other browsers (bg-sync.js)
 }
 
 function levelInfo(points) {
@@ -90,12 +91,17 @@ function streakAfter(streak, today) {
   if (streak.lastDay === addDays(today, -1)) return (streak.count || 0) + 1;
   return 1;
 }
-function sessionSnap(session) {
+// activity = counted study time (bg-activity.js). Without it (old sessions) the clock time is used.
+function sessionSnap(session, activity) {
   const ev = session.events || [];
   const end = session.endedAt || Date.now();
+  const counted = activity && activity.sessionStart === session.startedAt
+    ? activity.activeMs / 60000
+    : (end - session.startedAt) / 60000;
   return {
     startedAt: session.startedAt, goal: session.goal, subject: session.subject, minutes: session.minutes,
-    actual: Math.max(0, Math.min(session.minutes, Math.round((end - session.startedAt) / 60000))),
+    actual: Math.max(0, Math.min(session.minutes, Math.round(counted))),
+    clock: Math.max(0, Math.round((end - session.startedAt) / 60000)),
     warnings: ev.filter(e => e.type === 'warned').length,
     blocked: ev.filter(e => e.type === 'blocked').length,
     wentBack: ev.filter(e => e.type === 'wentBack').length,
@@ -150,7 +156,9 @@ async function grantResult({ snap, result, points, reward }) {
   const levelBefore = levelInfo(prog.earned).level;
   prog.points += total;
   prog.earned += total;
-  prog.history.push({ t: Date.now(), goal: snap.goal, subject: snap.subject, result, points: total, minutes: snap.actual, reward: reward ? reward.text : '' });
+  // A goal the parent said is not finished earns nothing and its minutes don't count.
+  const minutes = result === 'rejected' ? 0 : snap.actual;
+  prog.history.push({ id: makeId(), t: Date.now(), goal: snap.goal, subject: snap.subject, result, points: total, minutes, reward: reward ? reward.text : '' });
   const badges = newBadges(prog, snap, result);
   prog.badges = [...(prog.badges || []), ...badges];
   prog.pending = null;

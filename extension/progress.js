@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const send = msg => new Promise(r => chrome.runtime.sendMessage(msg, x => { void chrome.runtime.lastError; r(x || {}); }));
-const label = { done: '✅ Finished', partly: '🟡 Partly', no: '❌ Not yet', notconfirmed: '⏸ Not confirmed', redeemed: '💰 Redeemed' };
+const label = { done: '✅ Finished', partly: '🟡 Partly', no: '❌ Not yet', notconfirmed: '⏸ Not confirmed', rejected: '🚫 Parent said not finished (no points)', redeemed: '💰 Redeemed' };
 
 (async () => {
   const d = await send({ type: 'getProgress' });
@@ -12,6 +12,10 @@ const label = { done: '✅ Finished', partly: '🟡 Partly', no: '❌ Not yet', 
   $('goals').textContent = p.history.filter(h => h.result === 'done').length;
   $('levelText').textContent = `Level ${d.level.level} — ${d.level.name}`;
   $('levelBar').style.width = Math.round(100 * d.level.into / d.level.need) + '%';
+  if (d.sync && d.sync.enabled) {
+    const sy = document.getElementById('syncLine');
+    if (sy) sy.textContent = d.sync.ok ? '🔗 Points are shared with your other browsers on this laptop.' : '';
+  }
   $('levelHint').textContent = `${d.level.need - d.level.into} more points to level ${d.level.level + 1}`;
 
   const b = $('badges');
