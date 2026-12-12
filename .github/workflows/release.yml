@@ -1,0 +1,52 @@
+name: Release
+
+# Push a version tag (for example: git tag v1.5.2 && git push origin v1.5.2)
+# and this builds StudySentry-<version>.zip from extension/ and publishes a GitHub release with it.
+# The tag must match "version" in extension/manifest.json.
+# Release notes come from store/release-notes/<version>.md if that file exists,
+# otherwise GitHub writes them from the commits since the last release.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the manifest version
+        id: ver
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('extension/manifest.json'))['version'])")
+          tag="${GITHUB_REF_NAME}"
+          if [ "v${version}" != "${tag}" ]; then
+            echo "::error::Tag ${tag} does not match manifest version ${version}. Update extension/manifest.json or use tag v${version}."
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Build the store package
+        run: |
+          mkdir -p dist
+          cd extension
+          zip -r -X "../dist/StudySentry-${{ steps.ver.outputs.version }}.zip" . -x '.*' -x '*/.*'
+          cd ..
+          unzip -l "dist/StudySentry-${{ steps.ver.outputs.version }}.zip"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          notes="store/release-notes/${VERSION}.md"
+          if [ -f "$notes" ]; then
+            gh release create "$GITHUB_REF_NAME" "dist/StudySentry-${VERSION}.zip" \
+              --title "StudySentry ${VERSION}" --notes-file "$notes" --verify-tag
+          else
+            gh release create "$GITHUB_REF_NAME" "dist/StudySentry-${VERSION}.zip" \
+              --title "StudySentry ${VERSION}" --generate-notes --verify-tag
+          fi
