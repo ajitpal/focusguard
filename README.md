@@ -4,6 +4,16 @@
 
 > **After updating from an older copy:** open **Parent settings**, read the new data notice, tick "I agree" and **Save**. StudySentry stays switched off until a parent agrees.
 
+## What's new in 1.6: messages with your child
+
+- **Write to your child from Telegram, and they can answer.** Whatever you send to the bot pops up as a small card on the page your child is looking at, with **👍 Got it** and **✍️ Reply**. Your child can also write to you any time from the toolbar popup (**💬 Message …**), with quick answers like "Coming!" and "Can I have 10 more minutes?". Their messages arrive in your bot chat as *💬 Name: …*.
+- **Two children on two computers? Replies go to the right one.** Use the same bot and chat ID on both computers and give each its own child's name. Then:
+  - **Reply** (swipe left on the message, or press and hold → Reply) to a child's message or alert, and only that child sees your answer.
+  - To start a new message to one child, begin with `@Name` or `/to Name`, for example `@Diya please come downstairs`. `@all` goes to everyone.
+  - A message that is neither a reply nor starts with a name goes to **every** child using the bot (with one child, that's simply your child).
+- **You can see when it's read.** Your message gets 👀 when your child has seen it and 👍 when they tap "Got it".
+- Settings: Parent settings → *Telegram alerts* → *Messages* (on by default, and "What your child calls you", e.g. Papa).
+
 ## What's new in 1.5.1
 
 - **Add or restore points.** If his points went missing after an update or a re-install, open Parent settings → *Rewards & points* → **Add or restore points**, type the number of points (and his streak, if that was lost too) and press **Add points**. They count toward his level unless you untick the box, show in his history as "Added by parent", and you get a Telegram message. With points sharing on, they reach the other browsers too.
@@ -158,6 +168,7 @@ This turns off Incognito/InPrivate/Brave Tor windows, Guest mode, and adding new
 - 🎯 *says he FINISHED his goal*: what he'd earn, with **Yes, give the reward / Not finished yet**
 - 📅 *made a study plan for …*: his exam plan
 - 💰 *you redeemed … points*
+- 💬 *Name: …*: a message your child wrote to you. Reply to it to answer that child.
 
 You can see and undo your blocks under **Blocked links** in Parent settings, with an Unblock button for each. If the new-link messages are too many, switch off "Message me about every new site…" in settings. Warnings and approval requests still come through.
 
@@ -168,13 +179,15 @@ You can see and undo your blocks under **Blocked links** in Parent settings, wit
    - The token or chat ID wasn't **saved** after "Find my chat".
    - The bot was never started (open it in Telegram and press **Start**).
    - It was only set up in one browser. Each browser (Chrome, Edge, Brave) needs the token and chat ID entered once.
-3. After you tap a button, the PC picks it up within about 5 seconds while he's using the browser. When the browser is in the background, it checks every 30 seconds.
+3. After you tap a button, the PC picks it up within about 5 seconds while he's using the browser. When the browser is in the background, it checks every 30 seconds. Your messages to your child arrive within about 30 seconds.
+4. **A message to your child didn't arrive?** It reaches a computer only while its browser is running. If one child's browser stays closed for more than about 10 minutes while the other child's computer is on, that message can be missed: send it again. If your chat with the bot is a **group**, Telegram only passes on replies and `/to Name …` messages to the bot, so use those.
 
 ## Tested scenarios
 
 The `tests` folder holds two kinds of automated test:
 
 - **`node tests/unit_tests.js`** runs the real background code with a fake browser and a fake helper shared by "Chrome", "Edge" and "Brave". It checks the goal ideas and random-text check, real-study-time counting, "Still studying?", time changes and Undo, "Not finished yet" giving 0 points, blocked-video minutes being removed, and points sharing (including two browsers earning points at once, a hand-edited file and a removed helper), and adding or restoring points from a backup. Needs only Node.js.
+- **`node tests/chat_tests.js`** checks the 1.6 messages with several fake computers sharing one fake Telegram bot: who gets a reply, `@Name`, `/to Name`, `@all`, plain messages, replies to older alerts, the 👀 / 👍 receipts, the card and the Messages page, limits on what the child can send, and switching messages off.
 - **Browser tests** run the extension in a real Chromium browser, with fake versions of YouTube, Google and Telegram, and play both your son (including trying to get around it) and you tapping the buttons: `run_tests.py` (blocking and alerts), `run_tests_rewards.py` (timer, rewards, planner) and `run_tests_15.py` (the 1.5 features). To run them: `pip install playwright`, then `python -m playwright install chromium`, then `sh prepare.sh` and the `python run_tests*.py` files from the `tests` folder. They run on Linux or WSL; I haven't checked them on plain Windows.
 
 The Windows helper (`windows\studysentry-host.ps1`, `install-sync.ps1`) can only be tested on Windows: `install-sync.ps1 -Test` does that.

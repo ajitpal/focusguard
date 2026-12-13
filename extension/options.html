@@ -24,7 +24,7 @@
       <ul style="margin:0 0 8px 18px;padding:0;color:#334155;font-size:14px;line-height:1.5">
         <li>To count only real study time it also checks, every few seconds, whether a study video is playing, whether the study tab is visible, and whether the computer is being used (keyboard/mouse activity — <b>never what is typed</b>).</li>
         <li>This information is stored <b>only in this browser</b>. If you install the optional points-sharing helper, only the points, streak, badges and goal history are copied to one file on this laptop so Chrome, Edge and Brave show the same score.</li>
-        <li>If you connect Telegram, links he opens, video titles, searches, session summaries and his reasons are <b>sent to your own Telegram bot chat</b> (over HTTPS). Nothing is sent anywhere else — StudySentry has no servers and no analytics.</li>
+        <li>If you connect Telegram, links he opens, video titles, searches, session summaries, his reasons and the messages he writes to you are <b>sent to your own Telegram bot chat</b>, and your messages to the bot are shown in this browser (over HTTPS). Nothing is sent anywhere else — StudySentry has no servers and no analytics.</li>
         <li>Your child sees a notice on the goal page that you receive these alerts.</li>
         <li>You can stop it at any time by removing the extension, which deletes its stored data.</li>
       </ul>
@@ -60,6 +60,16 @@
       <div class="actions"><button id="testBtn" class="ghost">Send test message</button></div>
       <div id="tgMsg" class="msg"></div>
       <div id="tgStatus" class="msg"></div>
+
+      <h2 style="margin-top:22px">Messages 💬</h2>
+      <label class="check"><input type="checkbox" id="parentChat"> Two-way messages: what I write to the bot shows on my child's screen, and my child can answer from the browser</label>
+      <label for="parentName">What your child calls you</label>
+      <input id="parentName" maxlength="30" placeholder="e.g. Papa, Mummy">
+      <p class="hint" style="margin-top:8px">To answer, <b>reply</b> (swipe left, or press and hold → Reply) to the message in Telegram. A message without a reply goes to every child using this bot.<br>
+        <b>Two or more children?</b> Use the same bot token and chat ID on each child's computer, and put each child's own name in "Child's name" above.
+        A reply to a child's alert or message goes only to that child. To start a new message to one child, begin with <code>@Name</code> or <code>/to Name</code>
+        (for example <code>@Aarav dinner is ready</code>); <code>@all</code> goes to everyone.<br>
+        You see 👀 on your message when your child has seen it and 👍 when they tap "Got it".</p>
     </div>
 
     <div class="card">

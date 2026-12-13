@@ -1,6 +1,6 @@
 # Store listing — copy & paste
 
-Package to upload: **`StudySentry-1.5.1.zip`** (same file for Chrome Web Store and Microsoft Edge Add-ons; Brave users install from the Chrome Web Store).
+Package to upload: **`StudySentry-1.6.0.zip`** (same file for Chrome Web Store and Microsoft Edge Add-ons; Brave users install from the Chrome Web Store).
 
 ---
 
@@ -122,7 +122,8 @@ The child can open any website during a study session, so the content script mus
 - ☑ **Web history** — addresses of pages opened during study sessions
 - ☑ **User activity** — searches typed into Google/YouTube, reasons the child types, session reports, whether a study video is playing and whether the mouse/keyboard was used recently (timing only)
 - ☑ **Website content** — titles of YouTube videos opened
-- ☐ Health, financial and payment information, authentication information, personal communications, location — not handled
+- ☑ **Personal communications** (from 1.6) — messages the child writes to the parent on StudySentry's Messages page, and the parent's messages shown to the child
+- ☐ Health, financial and payment information, authentication information, location — not handled
 
 **Certifications** (tick all three):
 - ☑ I do not sell or transfer user data to third parties, outside of the approved use cases
@@ -141,5 +142,5 @@ Same package and texts. Edge asks for: description (use the detailed description
 
 1. **Push the repo and make it public** (or host `PRIVACY.md` anywhere public) so the privacy policy URL opens without signing in. If you want the code private, put the privacy policy on a public page instead (e.g. GitHub Pages or a Google Site) and use that URL.
 2. **Chrome Web Store developer account:** one-time registration fee (I believe US$5 — check the current amount on the registration page) and identity/contact verification.
-3. Upload `StudySentry-1.5.1.zip`, fill in the Store listing and Privacy practices tabs from this file, set **Visibility** (Public, or Unlisted if only you will install it).
+3. Upload `StudySentry-1.6.0.zip`, fill in the Store listing and Privacy practices tabs from this file, set **Visibility** (Public, or Unlisted if only you will install it).
 4. Review usually takes a few days; extensions that use `<all_urls>` and send browsing data can get an in-depth review and may take longer.

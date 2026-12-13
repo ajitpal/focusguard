@@ -494,4 +494,58 @@
     );
     mount(card);
   }
+  // ---------- 1.6: a message from the parent ----------
+  let msgHost = null, msgShownId = '';
+  function showParentMessage(m, parentName) {
+    if (!m || m.dir !== 'in' || m.acked) return false;
+    if (msgHost && msgShownId === m.id) return true;
+    hideParentMessage();
+    msgShownId = m.id;
+    msgHost = document.createElement('div');
+    const root = msgHost.attachShadow({ mode: 'closed' });
+    const style = el('style', {}, `
+      :host { all: initial; }
+      .box { position: fixed; right: 20px; top: 20px; z-index: 2147483646; background: #fff; color: #0f172a; width: 340px; max-width: calc(100vw - 40px);
+             font-family: "Segoe UI", system-ui, sans-serif; border-radius: 16px; padding: 16px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+             border: 3px solid #2563eb; }
+      .who { font-size: 13px; font-weight: 700; color: #1d4ed8; margin: 0 0 6px; }
+      .text { font-size: 16px; line-height: 1.4; margin: 0 0 12px; white-space: pre-wrap; word-wrap: break-word; max-height: 40vh; overflow: auto; }
+      .row { display: flex; gap: 8px; }
+      button { font: inherit; font-size: 14px; font-weight: 600; border: 0; border-radius: 10px; padding: 9px 14px; cursor: pointer; flex: 1; }
+      .primary { background: #2563eb; color: #fff; }
+      .ghost { background: #f1f5f9; color: #334155; }`);
+    const when = new Date(m.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const box = el('div', { class: 'box', role: 'alert' },
+      el('p', { class: 'who' }, `💬 Message from ${parentName || 'Parent'} · ${when}`),
+      el('p', { class: 'text' }, m.text),
+      el('div', { class: 'row' },
+        el('button', { class: 'primary', onclick: () => { send({ type: 'chatAck', id: m.id }); hideParentMessage(); } }, '👍 Got it'),
+        el('button', { class: 'ghost', onclick: () => { send({ type: 'openMessages', reply: m.id }); hideParentMessage(); } }, '✍️ Reply')));
+    root.append(style, box);
+    (document.body || document.documentElement).append(msgHost);
+    send({ type: 'chatSeen', ids: [m.id] });
+    return true;
+  }
+  function hideParentMessage() {
+    if (msgHost) msgHost.remove();
+    msgHost = null; msgShownId = '';
+  }
+  // New messages are pushed by the background; on page load we also ask for one not yet answered with "Got it".
+  try {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.type !== 'parentMessage') return;
+      if (document.visibilityState !== 'visible') { sendResponse({ shown: false }); return; }
+      send({ type: 'chatPending' }).then(st => sendResponse({ shown: showParentMessage(msg.message, st && st.parentName) }));
+      return true;
+    });
+  } catch (e) {}
+  function checkPendingMessage() {
+    if (document.visibilityState !== 'visible') return;
+    send({ type: 'chatPending' }).then(st => {
+      if (st && st.pending) showParentMessage(st.pending, st.parentName);
+      else if (msgHost && st && !st.pending) hideParentMessage();
+    });
+  }
+  setTimeout(checkPendingMessage, 1200);
+  document.addEventListener('visibilitychange', checkPendingMessage);
 })();

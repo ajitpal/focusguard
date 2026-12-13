@@ -73,6 +73,8 @@ async function openForm() {
   $('blockedSearchWords').value = (s.blockedSearchWords || []).join('\n');
   $('maxSelfAllows').value = String(s.maxSelfAllows ?? 2);
   $('notifyNewLinks').checked = s.notifyNewLinks !== false;
+  $('parentChat').checked = s.parentChat !== false;
+  $('parentName').value = s.parentName || 'Parent';
   $('videoApproval').value = s.videoApproval || 'notify';
   loadLists();
   $('rewards').value = (s.rewards || []).join('\n');
@@ -128,6 +130,8 @@ $('saveBtn').onclick = async () => {
     blockedSearchWords: $('blockedSearchWords').value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean),
     maxSelfAllows: Number($('maxSelfAllows').value),
     notifyNewLinks: $('notifyNewLinks').checked,
+    parentChat: $('parentChat').checked,
+    parentName: $('parentName').value.trim() || 'Parent',
     rewards: $('rewards').value.split('\n').map(x => x.trim()).filter(Boolean),
     rewardNeedsApproval: $('rewardNeedsApproval').checked,
     moneyPer100: Number($('moneyPer100').value) || 0,

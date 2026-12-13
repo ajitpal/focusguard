@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>StudySentry — Messages</title>
+  <link rel="stylesheet" href="pages.css">
+  <style>
+    .log { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; padding: 4px 2px; }
+    .bubble { max-width: 80%; border-radius: 14px; padding: 9px 12px; font-size: 15px; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word; }
+    .bubble .meta { display: block; font-size: 11px; color: #64748b; margin-top: 3px; }
+    .in { align-self: flex-start; background: #eff6ff; border: 1px solid #bfdbfe; }
+    .in.new { border: 2px solid #2563eb; }
+    .out { align-self: flex-end; background: #f0fdf4; border: 1px solid #bbf7d0; }
+    .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .quick button { padding: 7px 12px; font-size: 14px; }
+    .replying { font-size: 13px; color: #475569; margin-top: 12px; }
+    .empty { color: #64748b; font-size: 14px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1 id="title">Messages 💬</h1>
+    <p class="sub" id="sub">Messages between you and your parent.</p>
+    <div id="off" class="tip hidden">Messages are not switched on. A parent can turn them on in Parent settings.</div>
+    <div class="log" id="log"></div>
+    <div id="composer">
+      <p class="replying hidden" id="replying"></p>
+      <textarea id="text" maxlength="500" placeholder="Write a message…"></textarea>
+      <div class="quick" id="quick"></div>
+      <div class="actions" style="margin-top:12px"><button id="sendBtn" class="primary">Send</button></div>
+      <div id="msg" class="msg"></div>
+    </div>
+  </div>
+  <div class="toplinks"><a href="progress.html">🏆 My progress</a><a href="session.html">▶ Start a goal</a></div>
+</div>
+<script src="messages.js"></script>
+</body>
+</html>

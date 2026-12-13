@@ -1,6 +1,6 @@
 # StudySentry — Privacy Policy
 
-_Last updated: 13 December 2026 (version 1.5.1)_
+_Last updated: 13 December 2026 (version 1.6.0)_
 
 StudySentry ("the extension") is a browser extension that helps a parent or guardian keep a child focused during study sessions. This policy explains what information the extension handles, why, and where it goes.
 
@@ -21,9 +21,10 @@ While a study session is running (and only for the purposes below), the extensio
 | Points, streaks, badges, study plans and reward history | To show progress and motivate the child |
 | Whether a study video or audio is playing, whether the study tab is visible and focused, how long ago the mouse or keyboard was used on the page, and the computer's idle/locked state (from the browser's `idle` API) | To count only real study time, to ask "Still studying?" when nobody seems to be at the computer, and to tell the parent about it. **What is typed is never read**; only the time of the last input is used |
 | Changes the child makes to the session length, and the goal idea (template) chosen | To let the child adjust the time within the parent's limits and to inform the parent |
+| Messages the child types on StudySentry's own Messages page, and the parent's text messages to the bot | To let the parent and child write to each other (optional, can be switched off in Parent settings) |
 | Settings entered by the parent: child's first name or nickname, parent PIN (stored only as a SHA-256 hash), Telegram bot token and chat ID, allowed sites, blocked links, rewards | To configure the extension |
 
-The extension does **not** read page content (other than the titles of YouTube videos), form fields, passwords, messages, cookies or files.
+The extension does **not** read page content (other than the titles of YouTube videos), form fields, passwords, messages on websites, cookies or files. The only messages it handles are the ones written on its own Messages page and the parent's own messages to the bot.
 
 ## Where the information is stored
 
@@ -33,7 +34,7 @@ Everything is stored **locally in the browser** using the browser's extension st
 
 ## When information leaves the browser
 
-Only if the parent connects Telegram in *Parent settings*. In that case the extension sends messages **directly from the browser to the Telegram Bot API (api.telegram.org) over HTTPS**, to the parent's own bot chat. These messages can contain: the child's name as entered by the parent, the study goal, links and domain names opened, video titles, search terms, reasons the child typed, session summaries (including real study time and time paused), changes to the session length, missed "Still studying?" checks, points and reward information. The extension also reads the parent's button taps (Allow, Block, Confirm reward) from the same bot.
+Only if the parent connects Telegram in *Parent settings*. In that case the extension sends messages **directly from the browser to the Telegram Bot API (api.telegram.org) over HTTPS**, to the parent's own bot chat. These messages can contain: the child's name as entered by the parent, the study goal, links and domain names opened, video titles, search terms, reasons the child typed, session summaries (including real study time and time paused), changes to the session length, missed "Still studying?" checks, points and reward information, and messages the child writes to the parent on StudySentry's Messages page. The extension also reads the parent's button taps (Allow, Block, Confirm reward) and, with messages switched on, the parent's text messages from the same bot chat (messages from any other chat are ignored), and marks them 👀 / 👍 when the child has seen them. Parent messages are kept only in the child's browser, at most the last 200.
 
 Messages delivered to Telegram are then subject to [Telegram's privacy policy](https://telegram.org/privacy). The developer of StudySentry does not receive, see or store any of this information.
 

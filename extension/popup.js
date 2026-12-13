@@ -58,6 +58,11 @@ const send = msg => new Promise(r => chrome.runtime.sendMessage(msg, x => { void
     window.close();
   };
   $('startBtn').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('session.html') }); window.close(); };
+  if (st.chatOn) {
+    $('chatRow').classList.remove('hidden');
+    $('chatBtn').textContent = st.chatUnread ? `💬 Messages (${st.chatUnread} new from ${st.parentName})` : `💬 Message ${st.parentName}`;
+    $('chatBtn').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('messages.html') }); window.close(); };
+  }
   $('progressBtn').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('progress.html') }); window.close(); };
   $('planBtn').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('planner.html') }); window.close(); };
   $('settingsBtn').onclick = () => { chrome.runtime.openOptionsPage(); window.close(); };

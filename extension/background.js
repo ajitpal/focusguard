@@ -1,5 +1,5 @@
 // StudySentry background service worker
-if (typeof importScripts === 'function') importScripts('bg-progress.js', 'goals.js', 'bg-activity.js', 'bg-sync.js');
+if (typeof importScripts === 'function') importScripts('bg-progress.js', 'goals.js', 'bg-activity.js', 'bg-sync.js', 'bg-chat.js');
 // Keeps the study session, decides what is on-topic, sends Telegram alerts with
 // Allow / Block buttons, and applies the parent's decision.
 
@@ -26,6 +26,9 @@ const DEFAULT_SETTINGS = {
   idleEndMinutes: 30,        // no study counted for this long → the session closes
   goalTemplates: null,       // null = DEFAULT_GOAL_TEMPLATES (goals.js)
   sharedSync: true,          // share points with the other browsers when the helper is installed
+  // ----- 1.6 -----
+  parentChat: true,          // two-way messages: you write to the bot, he reads and answers in the browser
+  parentName: 'Parent',      // what he calls you; shown on your messages
   // Searches on Google / YouTube containing these words are treated as distractions
   blockedSearchWords: [
     'game', 'games', 'gaming', 'snake game', 'pacman', 'pac-man', 'solitaire', 'minesweeper', 'tic tac toe',
@@ -207,6 +210,7 @@ async function tgApi(method, body) {
     });
     const data = await res.json();
     if (method === 'sendMessage') {
+      if (data.ok && data.result) rememberSent(data.result.message_id);
       await chrome.storage.local.set({ tgStatus: data.ok ? { ok: true, at: Date.now() } : { ok: false, error: data.description || 'Telegram error', at: Date.now() } });
     }
     return data.ok ? { ok: true, result: data.result } : { ok: false, error: data.description || 'Telegram error' };
@@ -356,12 +360,18 @@ function pollTelegram() {
   if (!pollInFlight) pollInFlight = doPoll().catch(() => {}).finally(() => { pollInFlight = null; });
   return pollInFlight;
 }
+let lastChatPoll = 0;
 async function doPoll() {
   const settings = await getSettings();
   if (!settings.tgToken) return;
   const decisions = await getDecisions();
   const open = decisions.filter(d => d.status === 'pending' && Date.now() - d.createdAt < 6 * 3600000);
-  if (!open.length) { chrome.alarms.clear('tgPoll'); return; }
+  // 1.6: with messages on, keep listening for the parent even when no button is waiting.
+  const chatOn = chatEnabled(settings);
+  if (!open.length && !chatOn) { chrome.alarms.clear('tgPoll'); return; }
+  if (!open.length && Date.now() - lastChatPoll < 12000) return;   // pages ask every 5 s; messages alone don't need that
+  lastChatPoll = Date.now();
+  if (chatOn) await initChat();
 
   const store = await chrome.storage.local.get(['tgOffset', 'tgSeen', 'tgDone']);
   let offset = store.tgOffset || 0;
@@ -377,6 +387,11 @@ async function doPoll() {
   const KIND_ACTS = { reward: 'rx', timechange: 'u' };
   for (const upd of data.result || []) {
     if (!seen[upd.update_id]) seen[upd.update_id] = now;
+    if (upd.message && chatOn) {
+      const mk = 'm' + upd.message.message_id;
+      if (!done[mk]) { done[mk] = now; await receiveParentMessage(upd.message, settings); }
+      continue;
+    }
     const cq = upd.callback_query;
     if (!cq || !cq.data || !cq.data.startsWith('fg:') || done[cq.id]) continue;
     const [, id, act] = cq.data.split(':');
@@ -610,6 +625,8 @@ async function updateBadge() {
   } catch (e) {}
 }
 chrome.alarms.create('badge', { periodInMinutes: 1 });
+// 1.6: listen for parent messages while the browser runs (doPoll stops this again when messages are off).
+chrome.alarms.get('tgPoll').then(a => { if (!a) chrome.alarms.create('tgPoll', { periodInMinutes: 0.5 }); }).catch(() => {});
 
 // ---------- rewards confirmed by the parent ----------
 async function askReward(settings, session, snap, points, parts, reward, note) {
@@ -1281,9 +1298,37 @@ async function handleMessage(msg, sender) {
         session: sess, running, study: running ? await studyStatus(sess, act, settings) : null,
         unlockUntil: store.unlockUntil || 0, unlockKind: store.unlockKind || '', tgStatus: store.tgStatus || null,
         points: prog.points, streak: prog.streak, level: levelInfo(prog.earned), money: moneyText(settings, prog.points),
-        childName: settings.childName, pinSet: !!settings.pinHash, telegramSet: !!(settings.tgToken && settings.tgChatId)
+        childName: settings.childName, pinSet: !!settings.pinHash, telegramSet: !!(settings.tgToken && settings.tgChatId),
+        chatOn: chatEnabled(settings), chatUnread: (await chatStatus(settings)).unread, parentName: settings.parentName || 'Parent'
       };
     }
+
+    // ----- 1.6: messages between parent and child -----
+    case 'chatGet':
+      return chatStatus(settings);
+
+    case 'chatSend':
+      return sendChildMessage(msg.text, msg.replyTo, settings);
+
+    case 'chatSeen':
+      return { ok: true, n: await markSeen(Array.isArray(msg.ids) ? msg.ids.map(String) : null) };
+
+    case 'chatAck':
+      return { ok: await ackMessage(String(msg.id || '')) };
+
+    case 'chatPending': {
+      const st = await chatStatus(settings);
+      return { ok: true, pending: st.enabled ? st.pending : null, parentName: st.parentName };
+    }
+
+    case 'openMessages':
+      chrome.tabs.create({ url: extUrl('messages.html', msg.reply ? { reply: String(msg.reply) } : {}) });
+      return { ok: true };
+
+    case 'chatCheck':
+      // Messages page: look for new parent messages now.
+      await pollTelegram();
+      return chatStatus(settings);
 
     // ----- parent-only actions (PIN required) -----
     case 'verifyPin': {
@@ -1323,6 +1368,8 @@ async function handleMessage(msg, sender) {
       if (msg.consent === false) patch.consentAt = 0;
       if (patch.rewards) patch.rewards = patch.rewards.map(r => r.trim()).filter(Boolean);
       if (patch.blockedSearchWords) patch.blockedSearchWords = patch.blockedSearchWords.map(w => w.trim().toLowerCase()).filter(Boolean);
+      if ('parentName' in patch) patch.parentName = String(patch.parentName || '').trim().slice(0, 30) || 'Parent';
+      if ('childName' in patch) patch.childName = String(patch.childName || '').trim().slice(0, 40) || 'Student';
       if (patch.goalTemplates) patch.goalTemplates = patch.goalTemplates.map(t => String(t).trim()).filter(Boolean).slice(0, 80);
       for (const k of ['maxSessionMinutes', 'maxTimeChanges', 'presenceVideoMinutes', 'presenceReadMinutes', 'idleEndMinutes']) {
         const min = { maxSessionMinutes: 15, maxTimeChanges: 0, presenceVideoMinutes: 1, presenceReadMinutes: 1, idleEndMinutes: 5 }[k];
